@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Follow the Barrel</title>
+<meta name="description" content="An interactive guide to how a refinery works and how to decarbonize it: follow one barrel through every unit across five designs, from a fuels refinery to crude-to-chemicals and renewable diesel/SAF, with lifecycle CO2 at each step.">
+<meta property="og:title" content="Follow the Barrel">
+<meta property="og:description" content="Follow one barrel through a refinery, unit by unit, across five refinery designs, with lifecycle CO2.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='3' width='20' height='26' rx='4' fill='%231d1611'/%3E%3Crect x='6' y='10' width='20' height='3' fill='%23e3940a'/%3E%3Crect x='6' y='19' width='20' height='3' fill='%23e3940a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical explainer for policy and engineering readers, layered
+   IDEA a process flow diagram (PFD) sheet from a refinery's engineering binder, live
+   PICTURE the whole refinery as a flow sheet, stream widths sized by share of the barrel
+   COLOUR crude-black band, white sheet, product colours (amber gasoline, blue jet, teal diesel, magenta olefins), flame orange for CO2
+   TYPE Barlow Condensed (plant signage) + Inter
+   LAYOUT controls in the dark band, sheet full width beneath, then ledger, step-through, emissions */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121110);--ink:light-dark(#17140f,#efe9e1);--mut:light-dark(#655e55,#a69e93);--line:light-dark(#e2dcd2,#2f2b27);--panel:light-dark(#f6f3ee,#1c1a18);--crude:light-dark(#4a3426,#b08a6e);--c-lpg:light-dark(#5e9fd3,#8fc0e8);--c-gas:light-dark(#e3940a,#f5b43a);--c-jet:light-dark(#1f5fc4,#5f9ff2);--c-dsl:light-dark(#10806d,#3cb59d);--c-ole:light-dark(#cc2b61,#f0668f);--c-btx:light-dark(#7547d1,#a98bf0);--c-fo:light-dark(#6b5442,#a68d78);--c-coke:light-dark(#2e2e2e,#8c8c8c);--c-fg:light-dark(#9b958d,#6f6963);--naph:light-dark(#efc05a,#e3c06c);--gasoil:light-dark(#a8823a,#c9a25a);--ckfeed:light-dark(#e88ab0,#f0a7c6);--flame:light-dark(#d9520c,#ff7c3f);--sel:light-dark(#17140f,#ffffff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:600;letter-spacing:-.01em;line-height:1.05;margin:0}
+.band{padding:clamp(24px,3.5vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button{font:inherit;color:inherit}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:#1d1611;color:#f4ede4;padding-bottom:22px}
+.top h1{font-size:clamp(34px,5vw,50px);text-wrap:balance}
+.top .lede{max-width:68ch;color:#d8cdbf;margin:10px 0 18px;font-size:16px}
+.ctrls{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 16px;align-items:center}
+.ctrls label{font:600 15px "Barlow Condensed",sans-serif;color:#cbbfb0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid #5a4a3d;background:#2a211b;color:#f4ede4;cursor:pointer;font-size:15px;line-height:1.2;text-align:left}
+.seg button small{display:block;color:#b8ab9b;font-size:13px}
+.seg button[aria-pressed=true]{background:#f4ede4;color:#1d1611;border-color:#f4ede4}
+.seg button[aria-pressed=true] small{color:#5c4d40}
+.seg button:focus-visible,.lever:focus-visible,.chip:focus-visible,.nav button:focus-visible,.cmp tr:focus-visible{outline:3px solid var(--c-gas);outline-offset:2px}
+.cfgdesc{margin:14px 0 0;color:#e6dccf;max-width:80ch;font-size:15px}
+.cfgdesc a{color:#f5b43a}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:640px){.ctrls{grid-template-columns:minmax(0,1fr)}.ctrls label{margin-top:6px}}
+</style>
+<header class="band top">
+ <div class="wrap">
+  <h1>Follow a barrel of crude through a refinery</h1>
+  <p class="lede">Pick a crude and a refinery design. Stream widths show each unit's share of one 42-gallon barrel. Tap any unit to follow the barrel through it, or step through the whole route below.</p>
+  <div class="ctrls">
+   <label id="lc">Crude oil</label><div class="seg" role="group" aria-labelledby="lc" id="crudeSeg"></div>
+   <label id="lf">Refinery design</label><div class="seg" role="group" aria-labelledby="lf" id="cfgSeg"></div>
+   <label id="le">Diagram</label><div class="seg" role="group" aria-labelledby="le"><button id="emBtn" aria-pressed="false">Show CO₂ by unit</button></div>
+  </div>
+  <p class="cfgdesc" id="cfgDesc"></p>
+ </div>
+</header>
+
+<style>
+.sheet{padding-top:18px;padding-bottom:8px}
+.pfd{border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+#pfd{display:block;width:100%;min-width:960px;height:auto}
+#pfd text{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-size:14px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+#pfd .nd{cursor:pointer}
+#pfd .nd rect.b{fill:var(--panel);stroke:var(--mut);stroke-width:1}
+#pfd .nd.off{opacity:.33}
+#pfd .nd.off rect.b{stroke-dasharray:4 3;fill:none}
+#pfd .nd.on rect.b{stroke:var(--sel);stroke-width:2.5}
+#pfd .nd:hover rect.b{stroke:var(--sel)}
+#pfd .ln{fill:none;opacity:.78;transition:opacity .2s}
+#pfd.focus .ln{opacity:.4}
+#pfd.focus .ln.hot{opacity:.95}
+#pfd .fl{fill:none;stroke:var(--bg);stroke-width:1.2;stroke-dasharray:2 14;opacity:.75;animation:flow 1.6s linear infinite;pointer-events:none}
+#pfd.focus .fl{opacity:.25}
+#pfd.focus .fl.hot{opacity:.8}
+@keyframes flow{to{stroke-dashoffset:-32}}
+#pfd text.co2{fill:var(--flame);font-weight:700;font-size:13px}
+#pfd text.mut{fill:var(--mut);font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 2px 0;font-size:14px;color:var(--mut)}
+.legend i{display:inline-block;width:18px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.hint{display:none;font-size:14px;color:var(--mut);margin:0 0 6px}
+@media(max-width:960px){.hint{display:block}}
+</style>
+<section class="band sheet" aria-label="Process flow diagram">
+ <div class="wrap">
+  <p class="hint">Swipe sideways to see the whole plant.</p>
+  <div class="pfd scroll"><svg id="pfd" viewBox="0 0 1050 600" role="img" aria-label="Refinery process flow diagram"></svg></div>
+  <div class="legend" id="legend"></div>
+ </div>
+</section>
+
+<style>
+.ledger{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px}
+@media(max-width:820px){.ledger{grid-template-columns:minmax(0,1fr)}}
+.ledger h2{font-size:32px;margin-bottom:6px}
+.sub{color:var(--mut);margin:0 0 14px;font-size:15px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(6.8em,1fr));gap:10px;margin-bottom:16px}
+.fg{border-top:2px solid var(--ink);padding-top:6px}
+.fg b{display:block;font:600 clamp(28px,4vw,36px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.fg span{font-size:14px;color:var(--mut)}
+.fg.co2{border-color:var(--flame)}.fg.co2 b{color:var(--flame)}
+.bar{display:flex;height:34px;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;transition:width .4s}
+.prows{margin-top:12px;display:grid;gap:2px}
+.pr{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:10px;align-items:center;font-size:15px;padding:3px 0;border-bottom:1px solid var(--line)}
+.pr i{width:14px;height:14px;border-radius:3px}
+.pr .n{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.pr .g{color:var(--mut);min-width:5.5em}
+.cmp{width:100%;border-collapse:collapse;font-size:15px}
+.cmp th{font-weight:600;text-align:right;padding:6px 6px;border-bottom:2px solid var(--ink);font-size:14px;vertical-align:bottom}
+.cmp th:first-child,.cmp td:first-child{text-align:left}
+.cmp td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmp td:first-child{white-space:normal}
+.cmp tr.r{cursor:pointer}
+.cmp tr.r:hover td{background:var(--panel)}
+.cmp tr.cur td{font-weight:600;background:var(--panel)}
+.cmp td.c2{color:var(--flame)}
+.cmp td.na{text-align:left;color:var(--mut);white-space:normal}
+.cmp small{color:var(--mut);font-weight:400}
+#life{margin-top:22px;border-top:2px solid var(--ink);padding-top:10px}
+#life h3{font-size:24px;margin-bottom:8px}
+#life h3 b{color:var(--flame);white-space:nowrap}
+.lbar{display:flex;height:24px;border-radius:5px;overflow:hidden;background:var(--panel)}
+.lbar i{display:block;height:100%;transition:width .4s}
+.lleg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin:8px 0 6px}
+.lleg i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.lleg b{white-space:nowrap}
+sup a{color:inherit;text-decoration:none;font-weight:600}
+sup a:hover{text-decoration:underline}
+@media(max-width:600px){.cmp{font-size:13px}.cmp th,.cmp td{padding:6px 4px}}
+</style>
+<section class="band" aria-label="Where the barrel goes">
+ <div class="wrap ledger">
+  <div>
+   <h2 id="ledH">Where the 42 gallons go</h2>
+   <p class="sub" id="ledSub"></p>
+   <div class="figs" id="figs"></div>
+   <div class="bar" id="bar" aria-hidden="true"></div>
+   <div class="prows" id="prows"></div>
+   <div id="life"></div>
+  </div>
+  <div>
+   <h2>Same barrel, five designs</h2>
+   <p class="sub">Shares of the barrel for the selected crude. CO₂ is kg per barrel, with any levers you've switched on. Lifecycle adds upstream production and end use. Tap a row to switch designs.</p>
+   <div class="scroll"><table class="cmp" id="cmp"></table></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.steps{background:var(--panel);border-block:1px solid var(--line)}
+.steps h2{font-size:32px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:12px 0 14px;scroll-snap-type:x proximity}
+.chip{flex:none;scroll-snap-align:start;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:22px;background:var(--bg);cursor:pointer;font-size:14px;white-space:nowrap}
+.chip b{font-weight:600;color:var(--mut);margin-right:6px}
+.chip[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[aria-current=true] b{color:var(--bg)}
+.card{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:clamp(16px,3vw,28px)}
+@media(max-width:820px){.card{grid-template-columns:minmax(0,1fr)}}
+.card h3{font-size:clamp(28px,4vw,38px)}
+.card .k{color:var(--mut);font-size:14px;margin:4px 0 10px}
+.card p{margin:0 0 12px;max-width:68ch}
+.card p.ct{font-size:15px;background:var(--panel);border-radius:8px;padding:10px 14px}
+.card details{border-top:1px solid var(--line);padding-top:10px;margin-top:6px}
+.card summary{cursor:pointer;font-weight:600;min-height:32px}
+.card ul{margin:8px 0 0;padding-left:20px}
+.card li{margin-bottom:6px}
+.live{background:var(--panel);border-radius:8px;padding:14px 16px;align-self:start}
+.live h4{margin:0 0 6px;font:600 18px "Barlow Condensed",sans-serif}
+.live .io{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:15px;margin-bottom:12px}
+.live .io span:nth-child(even){text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.live .dec{border-top:1px solid var(--line);padding-top:10px;font-size:15px}
+.live .dec b{color:var(--flame)}
+.nav{display:flex;gap:8px;margin-top:14px}
+.nav button{min-height:44px;padding:8px 18px;border-radius:8px;border:1px solid var(--ink);background:var(--bg);cursor:pointer;font-weight:600}
+.nav button.p{background:var(--ink);color:var(--bg)}
+.viz{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start;padding-bottom:20px;border-bottom:1px solid var(--line)}
+@media(max-width:820px){.viz{grid-template-columns:minmax(0,1fr)}}
+.cut{overflow-x:auto}
+.cut svg{display:block;width:100%;min-width:480px;height:auto}
+.cut text{font:15px "Barlow Condensed","Arial Narrow",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round}
+.cut text.sm{font-size:13.5px;fill:var(--mut)}
+.cut text.lt{fill:#fff;stroke:none;font-weight:600}
+.cut .vf{fill:none;stroke-width:1.6;stroke-dasharray:3 11;animation:flow 1.4s linear infinite}
+.cut .bub{animation:rise 2.6s linear infinite}
+.cut .flm{transform-box:fill-box;transform-origin:50% 100%;animation:flick .8s ease-in-out infinite alternate}
+@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:.95}85%{opacity:.95}100%{transform:translateY(var(--d));opacity:0}}
+@keyframes flick{to{transform:scaleY(.8)}}
+.cap{font-size:14px;color:var(--mut);margin:8px 0 0;max-width:70ch}
+.shelf .lab{font:600 20px "Barlow Condensed",sans-serif;margin:0 0 10px}
+.sg{margin-bottom:12px}
+.gl{display:block;font-size:14px;color:var(--mut);margin-bottom:6px}
+.smps{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:12px 8px;align-items:start;border-bottom:4px solid var(--line);padding-bottom:6px}
+.smp{margin:0;text-align:center}
+.smp svg{display:block;margin:0 auto 4px}
+.smp b{display:block;font-size:14px;line-height:1.2}
+.smp span{display:block;font-size:13px;color:var(--mut);line-height:1.3;margin-top:2px}
+</style>
+<section class="band steps" aria-label="Step through the barrel's route">
+ <div class="wrap">
+  <h2>Step through the barrel's route</h2>
+  <div class="chips" id="chips" role="list"></div>
+  <article class="card" id="card" aria-live="polite"></article>
+  <div class="nav"><button id="prev">← Previous</button><button id="next" class="p">Next unit →</button></div>
+ </div>
+</section>
+
+<style>
+.em{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:28px}
+@media(max-width:820px){.em{grid-template-columns:minmax(0,1fr)}}
+.em h2{font-size:32px;margin-bottom:6px}
+.levers{display:grid;gap:8px;margin-top:12px}
+.lever{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;text-align:left;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-size:15px}
+.lever::before{content:"";width:20px;height:20px;border:2px solid var(--mut);border-radius:4px;margin-top:1px}
+.lever[aria-pressed=true]{border-color:var(--c-dsl);background:color-mix(in srgb,var(--c-dsl) 9%,var(--bg))}
+.lever[aria-pressed=true]::before{background:var(--c-dsl);border-color:var(--c-dsl);box-shadow:inset 0 0 0 3px var(--bg)}
+.lever small{display:block;color:var(--mut);font-size:14px}
+.erow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:15px;padding:4px 0}
+.erow .tr{position:relative;height:16px;background:var(--panel);border-radius:3px}
+.erow .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;transition:width .4s}
+.erow .tr i.g{background:color-mix(in srgb,var(--flame) 25%,transparent)}
+.erow .tr i.v{background:var(--flame)}
+.erow .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.etot{display:flex;flex-wrap:wrap;gap:8px 24px;margin:4px 0 12px;align-items:baseline}
+.etot b{font:600 clamp(34px,5vw,46px)/1 "Barlow Condensed",sans-serif;color:var(--flame)}
+.etot s{color:var(--mut);font-size:15px}
+.note{font-size:15px;color:var(--ink);margin-top:14px;max-width:80ch;background:var(--panel);border-radius:8px;padding:10px 14px}
+.ctl{margin-top:18px}
+.ctl label,.ctlh{font-weight:600;font-size:15px;display:block;margin:0 0 4px}
+.ctl label b{color:var(--flame);white-space:nowrap}
+#grid{width:100%;height:44px;accent-color:var(--flame);margin:0}
+.seg2{display:flex;flex-wrap:wrap;gap:6px}
+.seg2 button{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:22px;background:var(--bg);cursor:pointer;font-size:14px}
+.seg2 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg2 button:disabled{opacity:.45;cursor:not-allowed}
+.seg2 button:focus-visible,#grid:focus-visible{outline:3px solid var(--c-gas);outline-offset:2px}
+</style>
+<section class="band" aria-label="Emissions and decarbonization levers">
+ <div class="wrap em">
+  <div>
+   <h2>On-site CO₂ and the levers to cut it</h2>
+   <p class="sub">Each lever cuts its targeted emissions by 90%, except electrification, which depends on the grid. DOE's Liftoff report covers the wider menu<sup><a href="#r13">13</a></sup>.</p>
+   <div class="levers" id="levers"></div>
+   <div class="ctl">
+    <label for="grid">Grid electricity: <b id="gridv"></b> <sup><a href="#r2">2</a></sup></label>
+    <input type="range" id="grid" min="0" max="0.9" step="0.01" value="0.37">
+    <div class="seg2" id="gridp" role="group" aria-label="Grid presets"></div>
+   </div>
+   <div class="ctl">
+    <p class="ctlh" id="fgoh"></p>
+    <div class="seg2" id="fgoSeg" role="group" aria-label="Fuel gas outlet"></div>
+   </div>
+  </div>
+  <div>
+   <div class="etot" id="etot"></div>
+   <div id="erows"></div>
+   <p class="note" id="enote"></p>
+  </div>
+ </div>
+</section>
+
+<style>
+.foot{border-top:1px solid var(--line);font-size:14px;color:var(--mut)}
+.foot p{max-width:90ch;margin:0 0 8px}
+.foot a{color:inherit}
+.refh{font-size:24px;color:var(--ink);margin:22px 0 8px}
+.refs{margin:0;padding-left:22px;max-width:100ch}
+.refs li{margin-bottom:4px;overflow-wrap:anywhere}
+.refs li:target{background:var(--panel)}
+</style>
+<footer class="band foot">
+ <div class="wrap">
+  <p><b>About the numbers.</b> This is an illustrative model, not a specific plant.</p>
+  <p><b>Yields.</b> Crude cut fractions are approximate public assays. Unit yields are typical textbook and licensor values. TC2C is calibrated to the Lummus/Aramco Arab Light case<sup><a href="#r7">7</a></sup>, and the renewable design to UOP's published yield ranges<sup><a href="#r10">10</a></sup>. Flows are % of feed volume. Chemicals and coke are shown as barrel-equivalents, and totals above 100% reflect volume gain and added hydrogen. U.S. gasoline also contains about 10% ethanol, which isn't shown.</p>
+  <p><b>Emissions.</b> On-site intensities are set so a fuels refinery lands at about 30–40 kg CO₂e per barrel. Jing et al. estimate a 40.7 kg global average<sup><a href="#r6">6</a></sup>. Hydrogen from steam methane reforming is about 9 kg CO₂ per kg H₂. Electric heat assumes about 5 kWh replaces each kg of furnace CO₂ (natural gas at 53 kg CO₂/MMBtu<sup><a href="#r3">3</a></sup>, 90% fired versus 97% electric efficiency). The default grid is the 2023 U.S. average of 0.81 lb (0.37 kg) CO₂ per kWh<sup><a href="#r2">2</a></sup>. Surplus fuel gas is about 2.7 kg CO₂ per % of barrel if burned, or 0.36 kg of hydrogen if reformed.</p>
+  <p><b>Lifecycle.</b> Upstream crude values are country averages from Masnadi et al.<sup><a href="#r4">4</a></sup>, at 5.8 GJ per barrel. Renewable feedstock values are backed out of Argonne GREET results<sup><a href="#r11">11</a></sup>: about 12–19 g CO₂e/MJ total for waste oils and about 33 g for soybean oil with land-use change. End-use factors are EPA's<sup><a href="#r3">3</a></sup>.</p>
+  <p><b>Appearance.</b> Stream colors in the cutaways and sample bottles are typical. Real streams vary with crude and unit severity.</p>
+  <h2 class="refh">Sources</h2>
+  <ol class="refs">
+   <li id="r1">EIA (2026). <a href="https://www.eia.gov/todayinenergy/detail.php?id=68424">Refineries have shifted production away from gasoline to middle distillates</a>.</li>
+   <li id="r2">EIA. <a href="https://www.eia.gov/tools/faqs/faq.php?id=74">How much carbon dioxide is produced per kilowatthour of U.S. electricity generation?</a></li>
+   <li id="r3">EPA. <a href="https://www.epa.gov/climateleadership/ghg-emission-factors-hub">GHG Emission Factors Hub</a>.</li>
+   <li id="r4">Masnadi et al. (2018). <a href="https://doi.org/10.1126/science.aar6859">Global carbon intensity of crude oil production</a>. Science 361, 851–853.</li>
+   <li id="r5">S&amp;P Global (2025). <a href="https://press.spglobal.com/2025-10-09-Absolute-Emissions-from-the-Permian-Basin-Declined-Nearly-20-Since-2022,-Even-as-Oil-and-Gas-Production-Grew,-New-S-P-Global-Commodity-Insights-Analysis-Finds">Absolute emissions from the Permian Basin declined nearly 20% since 2022</a>.</li>
+   <li id="r6">Jing et al. (2020). <a href="https://doi.org/10.1038/s41558-020-0775-3">Carbon intensity of global crude oil refining and mitigation potential</a>. Nature Climate Change.</li>
+   <li id="r7">PTQ Q1 2024. <a href="https://ptqmagazines.digitalrefining.com/view/8584675/58/">TC2C cracker material balance (Lummus/Aramco)</a>.</li>
+   <li id="r8">Technip Energies. <a href="https://www.ten.com/sites/energies/files/2023-05/decarbonisation_of_steam_crackers_technipenergies.pdf">Decarbonisation of steam crackers</a>.</li>
+   <li id="r9">BASF (2024). <a href="https://www.basf.com/global/en/media/news-releases/2024/04/p-24-177">BASF, SABIC and Linde start up the first large-scale electrically heated steam cracking furnace</a>.</li>
+   <li id="r10">Honeywell UOP. <a href="https://www.honeywell.com/content/dam/honcorp/us-en/pat/solutions/refining/documents/hon-uop-renewable-jet-fuel-process-datasheet.pdf">Renewable Jet Fuel Process datasheet</a>.</li>
+   <li id="r11">Xu et al. (2022), Argonne. <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9228054">Life-cycle greenhouse gas emissions of biodiesel and renewable diesel production</a>.</li>
+   <li id="r12">Phillips 66 (2024). <a href="https://www.businesswire.com/news/home/20240625133269/en">Phillips 66 achieves full production rates of renewable fuel</a>.</li>
+   <li id="r13">DOE. <a href="https://liftoff.energy.gov/industrial-decarbonization/chemicals-and-refining">Pathways to Commercial Liftoff: Decarbonizing Chemicals &amp; Refining</a>.</li>
+   <li id="r14">EIA (2012). <a href="https://www.eia.gov/todayinenergy/detail.php?id=6650">Delta Air Lines plans to increase jet fuel yield at Trainer refinery</a>.</li>
+   <li id="r15">Digital Refining (2025). <a href="https://www.digitalrefining.com/article/1003206/sustainable-aviation-fuel-production-via-the-hefa-route-insights-and-innovations-ertc-202">Sustainable aviation fuel production via the HEFA route</a>.</li>
+  </ol>
+ </div>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const K=.5;
+const CR={
+ wti:{n:'WTI',s:'Light, sweet · ~40° API, 0.3% S',ui:11.3,us:'the United States',c:{gas:3,ln:11,hn:19,kero:13,dsl:20,vgo:24,vres:10}},
+ al:{n:'Arab Light',s:'Medium, sour · ~33° API, 1.9% S',ui:4.6,us:'Saudi Arabia',c:{gas:2,ln:7,hn:14,kero:12,dsl:19,vgo:28,vres:18}},
+ maya:{n:'Maya',s:'Heavy, sour · ~21° API, 3.4% S',ui:9.9,us:'Mexico',c:{gas:1,ln:4,hn:9,kero:9,dsl:14,vgo:27,vres:36}}
+};
+const CF={
+ fuels:{n:'Fuels refinery',s:'FCC + coker, gasoline-led',d:'A typical U.S. Gulf Coast design. The FCC turns vacuum gasoil into gasoline, the coker destroys the residue, and jet is mostly the straight-run kerosene cut.',
+  r:{gas:[['p:lpg',1]],ln:[['p:gas',1]],hn:[['nht',1]],kero:[['kht',.7],['dht',.3]],dsl:[['dht',1]],at:'vdu',vgo:[['fcc',.75],['hcu',.25]],vres:[['coker',1]]},m:{ref:'gas',hcu:'fuels',fcc:'fuels',coker:'fcc'}},
+ maxjet:{n:'Max-jet refinery',s:'Wide kerosene cut + hydrocracker',d:'Kerosene cut points widen into the naphtha and diesel ranges, and all vacuum gasoil goes to a hydrocracker run for jet. No FCC. This is close to the upper bound on jet yield: U.S. refineries averaged just over 12% jet in March 2026<sup><a href="#r1">1</a></sup>, and Delta targeted 32% at its Trainer refinery<sup><a href="#r14">14</a></sup>.',
+  r:{gas:[['p:lpg',1]],ln:[['p:gas',1]],hn:[['kht',.25],['nht',.75]],kero:[['kht',1]],dsl:[['kht',.25],['dht',.75]],at:'vdu',vgo:[['hcu',1]],vres:[['coker',1]]},m:{ref:'gas',hcu:'jet',fcc:'fuels',coker:'hcu'}},
+ integ:{n:'Jet + chemicals',s:'Refinery integrated with a cracker',d:'Light ends and naphtha feed an on-site steam cracker. The reformer makes BTX instead of gasoline. The hydrocracker splits its output between jet and cracker feed, and a high-severity FCC makes propylene.',
+  r:{gas:[['crk',1]],ln:[['crk',1]],hn:[['nht',1]],kero:[['kht',1]],dsl:[['hcu',1]],at:'vdu',vgo:[['hcu',.6],['fcc',.4]],vres:[['coker',1]]},m:{ref:'aro',hcu:'chem',fcc:'chem',coker:'hcu'}},
+ tc2c:{n:'TC2C crude-to-chemicals',s:'Whole barrel to the steam cracker',d:'Lummus/Aramco Thermal Crude to Chemicals. Light ends and naphtha go straight to a mixed-feed cracker. Everything heavier is hydroprocessed first so it cracks into olefins instead of coke. It makes almost no transport fuel.<sup><a href="#r7">7</a></sup>',
+  r:{gas:[['crk',1]],ln:[['crk',1]],hn:[['crk',1]],kero:[['cond',1]],dsl:[['cond',1]],at:'cond'},m:{}},
+ renew:{n:'Renewable diesel & SAF',s:'Converted refinery on fats & oils',d:'The crude unit is shut down. Pretreated fats and oils run through the old diesel hydrotreater, rebuilt as a HEFA reactor, and the old hydrocracker becomes an isomerization unit. Phillips 66 took this path at Rodeo, California, which reached about 50,000 b/d in 2024.<sup><a href="#r12">12</a></sup>',ren:1,m:{dht:'hefa',hcu:'iso'}}
+};
+const YL={
+ nht:{_:[['ref',1]]},
+ ref:{gas:[['p:gas',.82],['p:lpg',.06],['p:fg',.06]],aro:[['aro',.72],['crk',.1],['p:lpg',.04],['p:fg',.06]]},
+ kht:{_:[['p:jet',1]]},
+ dht:{_:[['p:dsl',.98],['p:fg',.02]],hefa:[['hcu',.96],['p:lpg',.03],['p:fg',.01]]},
+ coker:{fcc:[['p:gas',.12],['p:dsl',.28],['fcc',.22],['p:coke',.28],['p:fg',.08]],hcu:[['p:gas',.12],['p:dsl',.28],['hcu',.22],['p:coke',.28],['p:fg',.08]]},
+ fcc:{fuels:[['p:gas',.56],['alky',.11],['p:lpg',.11],['p:dsl',.16],['p:fo',.07],['p:fg',.04]],chem:[['p:ole',.2],['crk',.1],['p:gas',.3],['aro',.1],['p:dsl',.14],['p:fo',.07],['p:lpg',.05],['p:fg',.07]]},
+ hcu:{fuels:[['p:gas',.22],['p:jet',.35],['p:dsl',.45],['p:lpg',.05],['p:fg',.03]],jet:[['p:jet',.6],['p:dsl',.25],['p:gas',.18],['p:lpg',.05],['p:fg',.03]],chem:[['p:jet',.4],['crk',.66],['p:fg',.03]],iso:[['p:dsl',.78],['p:jet',.15],['p:gas',.06],['p:fg',.01]]},
+ alky:{_:[['p:gas',1]]},
+ crk:{_:[['p:ole',.57],['p:btx',.14],['p:fg',.15],['p:gas',.04],['p:fo',.06]]},
+ aro:{_:[['p:btx',.85],['p:gas',.1],['p:fg',.05]]},
+ cond:{_:[['crk',1.05],['p:fg',.03],['p:fo',.02]]}
+};
+const ORDER=['coker','cond','nht','ref','kht','dht','fcc','hcu','alky','crk','aro'];
+const ST={nht:'naph',ref:'naph',kht:'kero',dht:'dsl',vdu:'res',cond:'res',coker:'res',fcc:'go',hcu:'go',alky:'lpg',crk:'ck',aro:'ar'};
+const COL={lip:'#c9952e',rnw:'#d8c58c',crude:'var(--crude)',res:'var(--crude)',lpg:'var(--c-lpg)',naph:'var(--naph)',kero:'var(--c-jet)',dsl:'var(--c-dsl)',go:'var(--gasoil)',ck:'var(--ckfeed)',ar:'var(--c-btx)',gas:'var(--c-gas)',jet:'var(--c-jet)',ole:'var(--c-ole)',btx:'var(--c-btx)',fo:'var(--c-fo)',coke:'var(--c-coke)',fg:'var(--c-fg)'};
+const PK=['lpg','gas','jet','dsl','ole','btx','fo','coke','fg'];
+const PRD={lpg:{y:70,l:'LPG & propane',L:'LPG & propane'},gas:{y:125,l:'Gasoline',L:'Gasoline blendstock'},jet:{y:180,l:'Jet fuel',L:'Jet fuel'},dsl:{y:235,l:'Diesel',L:'Diesel & heating oil'},ole:{y:290,l:'Olefins',L:'Olefins (ethylene, propylene, butadiene)'},btx:{y:345,l:'Aromatics',L:'Aromatics (benzene, toluene, xylenes)'},fo:{y:400,l:'Fuel oil & pitch',L:'Fuel oil & pitch'},coke:{y:455,l:'Pet coke',L:'Petroleum coke'},fg:{y:510,l:'To site furnaces',L:'Fuel gas burned on site'}};
+const N={imp:{x:10,y:300,w:72,l:['Import','terminal']},tank:{x:98,y:300,w:72,l:['Crude','tank farm']},desal:{x:186,y:300,w:72,l:['Desalter']},cdu:{x:278,y:282,w:64,l:['Crude unit']},
+ nht:{x:392,y:190,w:92,l:['Naphtha','hydrotreater']},kht:{x:392,y:262,w:92,l:['Jet','treater']},dht:{x:392,y:334,w:92,l:['Diesel','hydrotreater']},vdu:{x:392,y:470,w:92,l:['Vacuum','distillation']},
+ ref:{x:512,y:190,w:92,l:['Catalytic','reformer']},cond:{x:512,y:385,w:92,l:['TC2C crude','conditioning']},coker:{x:512,y:505,w:92,l:['Delayed','coker']},
+ hcu:{x:632,y:300,w:92,l:['Hydro-','cracker']},fcc:{x:632,y:415,w:92,l:['Fluid catalytic','cracker (FCC)']},
+ aro:{x:752,y:110,w:92,l:['Aromatics','complex']},crk:{x:752,y:215,w:92,l:['Steam','cracker']},alky:{x:752,y:330,w:92,l:['Alkylation']},smr:{x:752,y:505,w:92,l:['Hydrogen','plant (SMR)']}};
+const CUTY={gas:88,ln:148,hn:205,kero:265,dsl:330,at:445};
+const INT={imp:{h:1},cdu:{h:6},vdu:{h:3},nht:{h:1.5,q:.3},ref:{h:12,q:-2.4},kht:{h:1,q:.2},dht:{h:3,q:1.2},coker:{h:10},fcc:{h:2,p:30},hcu:{h:6,q:4.8},alky:{h:4},crk:{h:45},aro:{h:8},cond:{h:8,q:4}};
+const DS={lpg:2.4,gas:3.69,jet:4.1,dsl:4.29,fo:4.73,coke:4.5,ole:0,btx:0,fg:0};
+const S={cr:'al',cf:'fuels',fd:'uco',grid:.37,fgo:'burn',sel:'cdu',em:false,L:{elec:false,h2:false,ccs:false,power:false}};
+const FD={uco:{n:'Used cooking oil',s:'Waste oil · lowest CI',up:32,c:'#7a4e18',t:'l',a:'Brown and cloudy, with fine solids'},tallow:{n:'Tallow',s:'Rendered animal fat',up:38,c:'#efe0b0',t:'s',a:'Creamy white; solid at room temperature'},soy:{n:'Soybean oil',s:'Crop oil · with land-use change',up:119,c:'#e5c45a',t:'l',a:'Clear golden oil'}};
+try{const v=JSON.parse(localStorage.getItem('barrel')||'null');if(v){if(CR[v.cr])S.cr=v.cr;if(CF[v.cf])S.cf=v.cf;if(FD[v.fd])S.fd=v.fd;if(typeof v.grid==='number'&&v.grid>=0&&v.grid<=.9)S.grid=v.grid;if(['burn','h2','sell'].includes(v.fgo))S.fgo=v.fgo}}catch(e){}
+if(S.cr==='maya'&&S.cf==='tc2c')S.cf='fuels';
+const INTM={dht:{hefa:{h:3,q:4.8}},hcu:{iso:{h:2,q:.3}},desal:{ren:{h:1.5}}};
+const LBL={desal:['Pretreatment','unit'],dht:['HEFA reactor','(ex-diesel HT)'],hcu:['Isomerization','(ex-hydrocracker)'],tank:['Feedstock','tanks'],imp:['Feedstock','receipt']};
+const PRL={lpg:['Propane','Renewable propane'],gas:['Naphtha','Renewable naphtha'],jet:['SAF','Sustainable aviation fuel (HEFA-SPK)'],dsl:['Renew. diesel','Renewable diesel']};
+const REN=()=>!!CF[S.cf].ren;
+const NL=id=>REN()&&LBL[id]?LBL[id]:N[id].l;
+const PL=k=>REN()&&PRL[k]?{l:PRL[k][0],L:PRL[k][1]}:PRD[k];
+const NM=id=>id.startsWith('p:')?PL(id.slice(2)).L:(N[id]?NL(id).join(' ').replace('- ','-'):id);
+const KWH=5,FGC=2.7,FGH=.36;
+const lc=n=>n.replace(/^[A-Z][a-z]/,m=>m.toLowerCase());
+const RF=n=>`<sup><a href="#r${n}">${n}</a></sup>`;
+
+function run(ck,fk){
+ const cf=CF[fk],feed={imp:100},prod={},links=[];
+ PK.forEach(k=>prod[k]=0);
+ const add=(f,t,v,st,ey)=>{if(v<.005)return;links.push({f,t,v,st,ey});if(t.startsWith('p:'))prod[t.slice(2)]+=v;else feed[t]=(feed[t]||0)+v};
+ if(cf.ren){add('imp','tank',100,'lip');add('tank','desal',100,'lip');add('desal','dht',97,'lip')}
+ else{
+  const c=CR[ck].c;
+  add('imp','tank',100,'crude');add('tank','desal',100,'crude');add('desal','cdu',100,'crude');
+  const stc={gas:'lpg',ln:'naph',hn:'naph',kero:'kero',dsl:'dsl'};
+  for(const k of ['gas','ln','hn','kero','dsl'])for(const[t,s]of cf.r[k])add('cdu',t,c[k]*s,stc[k],CUTY[k]);
+  const at=c.vgo+c.vres;
+  if(cf.r.at==='vdu'){add('cdu','vdu',at,'res',CUTY.at);for(const[t,s]of cf.r.vgo)add('vdu',t,c.vgo*s,'go');for(const[t,s]of cf.r.vres)add('vdu',t,c.vres*s,'res')}
+  else add('cdu','cond',at,'res',CUTY.at);
+ }
+ for(const u of ORDER){const f=feed[u];if(!f)continue;const y=YL[u][cf.m[u]]||YL[u]._;for(const[t,fr]of y)add(u,t,f*fr,t.startsWith('p:')?t.slice(2):(cf.ren?'rnw':ST[t]))}
+ const em={};let h2=0;
+ const IU=u=>{const o=INTM[u];if(o){const k=cf.ren&&u==='desal'?'ren':cf.m[u];if(k&&o[k])return o[k]}return INT[u]};
+ for(const u of [...Object.keys(INT),'desal']){const f=feed[u],I=IU(u);if(!f||!I)continue;em[u]={h:f/100*I.h,p:f/100*(I.p||0)};h2+=f/100*(I.q||0)}
+ return{feed,prod,links,em,h2:Math.max(0,h2),ren:!!cf.ren,ck};
+}
+function ds(R){if(R.ren)return 0;let t=0;for(const k of PK)t+=R.prod[k]*DS[k];return t}
+// Emissions: unit heat (h) and process (p) CO2, hydrogen plant, utilities, and the fuel-gas outlet when furnaces are electrified
+function E(R,L){
+ const g=L.power?0:S.grid,rows=[];
+ for(const k in R.em){const e=R.em[k];rows.push({k,b:e.h+e.p,v:(L.elec?e.h*KWH*g:e.h)+(L.ccs?e.p*.1:e.p)})}
+ const fgC=R.prod.fg*FGC;
+ let h2=R.h2;if(L.elec&&S.fgo==='h2')h2=Math.max(0,h2-R.prod.fg*FGH);
+ if(R.h2>.02)rows.push({k:'smr',b:R.h2*9,v:h2*9*(L.h2?.1:1)});
+ const u0=5.5+7*S.grid;rows.push({k:'util',b:u0,v:L.power?.55:u0});
+ if(L.elec)rows.push({k:'fgo',b:0,v:S.fgo==='burn'?fgC:S.fgo==='h2'?fgC*.1:0});
+ let tot=0,tot0=0;for(const r of rows){tot+=r.v;tot0+=r.b}
+ const up=R.ren?FD[S.fd].up:CR[R.ck].ui*5.8;
+ const end=ds(R)+(!R.ren&&L.elec&&S.fgo==='sell'?fgC:0);
+ return{rows,tot,tot0,up,end,life:up+tot+end,g};
+}
+const f1=x=>x<.05?'0':x>=10?Math.round(x).toString():x.toFixed(1);
+const gal=x=>(x*.42).toFixed(1);
+
+function draw(R){
+ const svg=$('#pfd');
+ const P=id=>id.startsWith('p:')?{x:880,y:PRD[id.slice(2)].y,w:152}:N[id];
+ const inT={},outT={};
+ for(const l of R.links){inT[l.t]=(inT[l.t]||0)+l.v;outT[l.f]=(outT[l.f]||0)+l.v}
+ const H=id=>id==='cdu'?424:id.startsWith('p:')?Math.max(26,(inT[id]||0)*K+8):Math.max(36,Math.min(120,Math.max(inT[id]||0,outT[id]||0,id==='imp'?100:0)*K+12));
+ const gs={},gt={};
+ const outs=[...R.links].sort((a,b)=>P(a.t).y-P(b.t).y);
+ for(const l of outs){const key=l.f+'|'+(l.ey||'c');(gs[key]=gs[key]||[]).push(l)}
+ for(const key in gs){const a=gs[key],l0=a[0];const cy=l0.ey||P(l0.f).y;let tot=a.reduce((s,l)=>s+l.v,0),cum=0;for(const l of a){l.y1=cy-tot*K/2+(cum+l.v/2)*K;cum+=l.v}}
+ const ins=[...R.links].sort((a,b)=>(a.ey||P(a.f).y)-(b.ey||P(b.f).y));
+ for(const l of ins){(gt[l.t]=gt[l.t]||[]).push(l)}
+ for(const t in gt){const a=gt[t];const cy=P(t).y;let tot=a.reduce((s,l)=>s+l.v,0),cum=0;for(const l of a){l.y2=cy-tot*K/2+(cum+l.v/2)*K;cum+=l.v}}
+ const sel=S.sel;
+ let ln='',fl='';
+ for(const l of R.links){const a=P(l.f),b=P(l.t);const x1=a.x+a.w,x2=b.x,mx=(x1+x2)/2;
+  const d=`M${x1} ${l.y1.toFixed(1)}C${mx} ${l.y1.toFixed(1)} ${mx} ${l.y2.toFixed(1)} ${x2} ${l.y2.toFixed(1)}`;
+  const hot=(sel===l.f||sel===l.t||(sel==='blend'&&l.t.startsWith('p:')))?' hot':'';
+  ln+=`<path class="ln${hot}" d="${d}" stroke="${COL[l.st]}" stroke-width="${Math.max(1.3,l.v*K).toFixed(1)}"/>`;
+  if(l.v>1.5)fl+=`<path class="fl${hot}" d="${d}"/>`}
+ let nd='';
+ const EV={};for(const r of E(R,S.L).rows)EV[r.k]=r.v;
+ for(const id in N){const n=N[id];const active=id==='smr'?R.h2>.02:(id==='imp'||(R.feed[id]||0)>0);const h=H(id),top=n.y-h/2;
+  const cls='nd'+(active?'':' off')+(sel===id?' on':'');
+  let t='';
+  if(id==='cdu'){t+=`<rect class="b" x="${n.x}" y="${top}" width="${n.w}" height="${h}" rx="32"/>`;
+   for(let i=1;i<12;i++){const yy=top+30+i*31;t+=`<line x1="${n.x+8}" x2="${n.x+n.w-8}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-width="1.5"/>`}
+   t+=`<text x="${n.x+n.w/2}" y="${top-10}" text-anchor="middle" font-weight="600">${R.ren?'Crude unit (shut down)':'Crude unit (CDU)'}</text>`;
+   const lab={gas:'LPG',ln:'Lt naph.',hn:'Hvy naph.',kero:'Kero',dsl:'Diesel',at:'Resid'};
+   for(const k in CUTY)t+=`<text class="mut" x="${n.x+n.w/2}" y="${CUTY[k]-6}" text-anchor="middle" style="font-size:12px">${lab[k]}</text>`;
+  }else{t+=`<rect class="b" x="${n.x}" y="${top}" width="${n.w}" height="${h}" rx="6"/>`;
+   const L=NL(id),y0=n.y-(L.length-1)*8+5;
+   L.forEach((s,i)=>t+=`<text x="${n.x+n.w/2}" y="${y0+i*16}" text-anchor="middle"${i?'':' font-weight="600"'}>${s}</text>`);}
+  if(S.em&&active&&EV[id]!==undefined)t+=`<text class="co2" x="${n.x+n.w/2}" y="${n.y+h/2+15}" text-anchor="middle">CO₂ ${f1(EV[id])} kg</text>`;
+  else if(id==='smr'&&active)t+=`<text class="mut" x="${n.x+n.w/2}" y="${n.y+h/2+15}" text-anchor="middle">${R.h2.toFixed(1)} kg H₂/bbl</text>`;
+  nd+=`<g class="${cls}" data-id="${id}" tabindex="0" role="button" aria-label="${NM(id)}">${t}</g>`}
+ for(const k of PK){const p=PRD[k],pl=PL(k),v=R.prod[k],h=H('p:'+k),top=p.y-h/2;
+  nd+=`<g class="nd${v>.05?'':' off'}${sel==='blend'?' on':''}" data-id="blend" tabindex="0" role="button" aria-label="${pl.L}"><rect class="b" x="880" y="${top}" width="152" height="${h}" rx="5"${k==='fg'?' stroke-dasharray="4 3"':''}/><rect x="880" y="${top}" width="7" height="${h}" rx="2" fill="${COL[k]}"/><text x="894" y="${p.y+5}">${pl.l}</text><text x="1026" y="${p.y+5}" text-anchor="end" font-weight="600">${v>.05?f1(v)+'%':'·'}</text></g>`}
+ nd+=`<g class="nd${sel==='exp'?' on':''}" data-id="exp" tabindex="0" role="button" aria-label="Export dock and pipelines"><rect class="b" x="880" y="548" width="152" height="40" rx="6"/><text x="956" y="573" text-anchor="middle" font-weight="600">Export dock & pipelines</text></g>`;
+ const spine=`<path d="M1036 70V478M1036 530V568H1032" fill="none" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="3 3"/>`;
+ svg.classList.toggle('focus',!!sel);
+ svg.innerHTML=`<g>${ln}</g><g>${fl}</g>${spine}${nd}`;
+}
+
+function legend(){
+ const L=[['crude','Crude & residue'],['lpg','Light ends / LPG'],['naph','Naphtha'],['kero','Kerosene / jet'],['dsl','Diesel'],['go','Gasoil (VGO)'],['ck','Cracker feed'],['lip','Fats & oils'],['gas','Gasoline'],['ole','Olefins'],['btx','Aromatics'],['coke','Coke'],['fg','Fuel gas']];
+ $('#legend').innerHTML=L.map(([k,t])=>`<span><i style="background:${COL[k]}"></i>${t}</span>`).join('');
+}
+
+function ledger(R){
+ const PX=PK.filter(k=>k!=='fg'),tot=PX.reduce((s,k)=>s+R.prod[k],0);
+ const fuels=R.prod.gas+R.prod.jet+R.prod.dsl,chem=R.prod.ole+R.prod.btx;
+ const src=R.ren?FD[S.fd].n:CR[S.cr].n;
+ $('#ledSub').textContent=`${src}, ${lc(CF[S.cf].n)}: 42 gallons in, about ${gal(tot)} gallons (or equivalents) of products out. Another ${gal(R.prod.fg)} become fuel gas burned in the plant's own furnaces.`;
+ const F=[[R.ren?'Renewable fuels':'Transport fuels',f1(fuels)+'%'],[R.ren?'SAF':'Jet fuel',f1(R.prod.jet)+'%'],['Chemicals',f1(chem)+'%']];
+ $('#figs').innerHTML=F.map(([a,b])=>`<div class="fg"><b>${b}</b><span>${a}</span></div>`).join('');
+ $('#bar').innerHTML=PX.map(k=>`<i style="width:${(R.prod[k]/tot*100).toFixed(2)}%;background:${COL[k]}" title="${PL(k).L}"></i>`).join('');
+ $('#prows').innerHTML=PX.filter(k=>R.prod[k]>.05).map(k=>`<div class="pr"><i style="background:${COL[k]}"></i><span>${PL(k).L}</span><span class="n g">${gal(R.prod[k])} gal</span><span class="n">${f1(R.prod[k])}%</span></div>`).join('');
+ const e=E(R,S.L),mx=Math.max(520,e.life);
+ const sg=[['Upstream',e.up,'var(--crude)'],['Refinery',e.tot,'var(--flame)'],[R.ren?'End use (biogenic, counted as zero)':'End use',e.end,'var(--mut)']];
+ $('#life').innerHTML=`<h3>Lifecycle CO₂e per barrel: <b>${Math.round(e.life)} kg</b></h3><div class="lbar">${sg.map(([l,v,c])=>`<i style="width:${(v/mx*100).toFixed(2)}%;background:${c}"></i>`).join('')}</div><div class="lleg">${sg.map(([l,v,c])=>`<span><i style="background:${c}"></i>${l} <b>${Math.round(v)} kg</b></span>`).join('')}</div><p class="sub">${R.ren?`Upstream covers ${S.fd==='soy'?'farming, crushing and land-use change':'collection and rendering'}, backed out of Argonne GREET lifecycle results.${RF(11)} Renewable fuels release biogenic CO₂ when burned, which GREET and California's LCFS count as zero.`:`Upstream is the average for crude produced in ${CR[S.cr].us}, ${CR[S.cr].ui} g CO₂e/MJ.${RF(4)}${S.cr==='wti'?` S&P Global estimates the Permian has since fallen to about 3.8 g/MJ.${RF(5)}`:''} End use is burning the fuels.${RF(3)} Chemicals count as zero until end of life.`}</p>`;
+}
+
+function compare(){
+ let h='<thead><tr><th>Design</th><th>Fuels</th><th>Jet</th><th>Chem.</th><th>On-site CO₂</th><th>Lifecycle</th></tr></thead><tbody>';
+ for(const k in CF){const na=k==='tc2c'&&S.cr==='maya';
+  if(na){h+=`<tr><td>${CF[k].n}</td><td colspan="5" class="na">Not used with heavy crude</td></tr>`;continue}
+  const R=run(S.cr,k),p=R.prod,e=E(R,S.L);
+  h+=`<tr class="r${k===S.cf?' cur':''}" data-cf="${k}" tabindex="0"><td>${CF[k].n}${CF[k].ren?` <small>(${FD[S.fd].n.toLowerCase()})</small>`:''}</td><td>${f1(p.gas+p.jet+p.dsl)}%</td><td>${f1(p.jet)}%</td><td>${f1(p.ole+p.btx)}%</td><td class="c2">${f1(e.tot)}</td><td>${Math.round(e.life)}</td></tr>`}
+ $('#cmp').innerHTML=h+'</tbody>';
+}
+
+const INFO={
+ imp:{t:'Import terminal',p:'Crude arrives by tanker or pipeline. A very large crude carrier (VLCC) holds about 2 million barrels. Each cargo is sampled for density (API gravity), sulfur and metals, because the crude\'s quality decides which units it can feed.',x:['Custody-transfer metering and sampling set what the refinery pays.','The crude assay feeds the refinery\'s planning model (a linear program), which sets each unit\'s run rate.','Heavy, sour crudes are cheaper but need more conversion and hydrogen.'],d:'Shore power for berthed tankers and vapor recovery on loading arms cut combustion and methane/VOC losses.'},
+ tank:{t:'Crude tank farm',p:'Crude is stored and blended so the units get a steady, predictable feed. Water and sediment settle to the bottom of the tanks.',x:['Floating-roof tanks hold days to weeks of supply.','Different crudes are blended to hit a target gravity and sulfur.','Inventory gives a buffer against shipping delays.'],d:'Floating roofs, tank seals and vapor recovery limit methane and VOC emissions.'},
+ desal:{t:'Desalter',p:'Crude is mixed with wash water, and an electric field separates out the salty water. The salts would otherwise corrode the distillation column.',x:['Typically 120–150°C with 3–10% wash water.','An electrostatic grid coalesces water droplets.','Target salt is about 1 pound per thousand barrels or less.'],d:'Most of its heat comes from the preheat train, which recovers heat from hot product streams. Better heat integration here reduces load on the crude furnace.'},
+ cdu:{t:'Atmospheric distillation (crude unit)',p:'A furnace heats the crude to about 350–370°C, and it flashes into a tall column. Vapors rise and condense at different heights, so the crude separates by boiling range into gases, naphtha, kerosene, diesel and a heavy residue. Every barrel passes through here first.',x:['Near-atmospheric pressure with 30–50 trays and side strippers.','Typical cuts are light naphtha (C5 to ~85°C), heavy naphtha (85–180°C), kerosene (180–240°C), diesel (240–350°C) and residue (>350°C).','Lighter crudes put more of the barrel in the top cuts. Heavy crudes leave more residue.'],d:'The crude furnace is one of the biggest fuel users. Options are electric heaters, heat pumps on column overheads, and tighter heat integration.'},
+ vdu:{t:'Vacuum distillation',p:'Residue from the crude unit is distilled again under vacuum. That lets heavy oil boil without cracking. It splits into vacuum gasoil (VGO) for the crackers and vacuum residue for the coker.',x:['About 25–100 mmHg absolute and ~400°C.','VGO boils at roughly 350–550°C. Vacuum residue is above ~550°C.','Steam ejectors or vacuum pumps hold the vacuum.'],d:'Electrify the heater, and replace steam ejectors with electric vacuum pumps.'},
+ nht:{t:'Naphtha hydrotreater',p:'Hydrogen strips sulfur and nitrogen out of heavy naphtha. Those contaminants would poison the reformer\'s platinum catalyst.',x:['Cobalt-molybdenum or nickel-molybdenum catalyst at 300–380°C and 20–40 bar.','Sulfur comes out as H₂S, which goes to the sulfur recovery unit.'],d:'A small hydrogen user. Its emissions follow the hydrogen supply.'},
+ ref:{t:'Catalytic reformer',p:'The reformer rearranges naphtha molecules into aromatics. In a fuels refinery that makes high-octane gasoline. In a chemicals design it makes benzene, toluene and xylenes. It also gives off hydrogen, which the hydrotreaters use.',x:['Platinum-rhenium or platinum-tin catalyst at 480–530°C and 3–25 bar, with continuous catalyst regeneration (CCR).','Net hydrogen producer, roughly 1,000 scf per barrel.','The reactions absorb heat, so fired heaters sit between the reactors.'],d:'The interheaters are large furnaces and good electrification candidates. Its hydrogen offsets some of the hydrogen plant.'},
+ kht:{t:'Jet treater',p:'Kerosene is sweetened or lightly hydrotreated to meet jet fuel specs. In the max-jet design the cut is widened to pull in heavy naphtha and light diesel.',x:['Jet A requires a freeze point of −40°C or lower and a flash point of at least 38°C.','Merox caustic treating removes mercaptans. Mild hydrotreating handles higher-sulfur kerosene.','Widening the cut is limited by flash point at the light end and freeze point at the heavy end.'],d:'Jet fuel specs allow a small share of co-processed bio-feed, an early route to sustainable aviation fuel (SAF).'},
+ dht:{t:'Diesel hydrotreater',p:'Hydrogen removes sulfur to make ultra-low-sulfur diesel (15 ppm). Diesel is the U.S. fleet\'s second-largest product.',x:['CoMo/NiMo catalyst at 330–400°C and 35–70 bar.','Uses roughly 300–700 scf of hydrogen per barrel, more for cracked stocks.'],d:'Low-carbon hydrogen is the main lever. Renewable diesel units are often converted hydrotreaters.'},
+ coker:{t:'Delayed coker',p:'The coker thermally cracks the heaviest bottom of the barrel into lighter liquids, and leaves solid petroleum coke behind in large drums. It\'s how complex refineries avoid making low-value fuel oil.',x:['Heater outlet about 480–500°C. Drums cycle on 18–24 hours.','Coke yield is about 25–35% of feed by weight, sold as fuel or anode-grade coke.','Coker gasoil is upgraded in the FCC or hydrocracker.'],d:'Petcoke is usually burned elsewhere, often in power or cement, so its downstream emissions are large. On site, electrify the heater.'},
+ cond:{t:'TC2C crude conditioning',p:'TC2C adds hydrogen to the heavy part of the crude (kerosene through residue) so it cracks into olefins instead of coke and fuel oil. This step is what lets a whole barrel feed a steam cracker.',x:['A series of hydroprocessing steps, including residue hydrocracking, that raise the hydrogen content of the feed.','Only a small pitch stream is rejected.','Lummus quotes 70–85% chemicals yield, depending on the crude.<sup><a href="#r7">7</a></sup>'],d:'Hydrogen demand is the big lever: blue hydrogen with CCS, or electrolysis.'},
+ fcc:{t:'Fluid catalytic cracker (FCC)',p:'Hot powdered catalyst cracks vacuum gasoil in a riser in about two seconds. Coke that builds up on the catalyst is burned off in the regenerator, which also supplies the unit\'s heat. The FCC is the gasoline engine of U.S. refining and a major propylene source.',x:['Zeolite Y catalyst, with ZSM-5 additive to boost propylene.','Riser about 500–540°C. Regenerator about 680–730°C.','High-severity modes (Indmax, HS-FCC) can push propylene to 20% or more of feed.'],d:'The regenerator flue gas is often the largest single CO₂ source in a refinery, at about 10–15% CO₂. That makes it a candidate for post-combustion capture with 45Q.'},
+ hcu:{t:'Hydrocracker',p:'The hydrocracker breaks heavy oil apart with hydrogen at high pressure, producing clean jet, diesel and naphtha. Catalyst and severity let operators tune it for jet, diesel, or feed for a steam cracker.',x:['Zeolite or amorphous catalyst with NiMo/NiW at 380–430°C and 100–200 bar.','Uses roughly 1,500–2,500 scf of hydrogen per barrel, with a 10–20% volume gain.','The unconverted oil from a hydrocracker is an excellent cracker feed.'],d:'Most of its emissions sit upstream in the hydrogen plant. Clean hydrogen is the lever.'},
+ alky:{t:'Alkylation',p:'Light olefins from the FCC are combined with isobutane to make alkylate, a clean high-octane gasoline component.',x:['Hydrofluoric or sulfuric acid catalyst at 5–40°C. Ionic liquid in newer units.','Alkylate has no aromatics or olefins, which makes it valued for meeting gasoline specs.'],d:'Low direct emissions. It shrinks along with gasoline demand.'},
+ crk:{t:'Steam cracker',p:'Furnaces at 800–850°C crack feed into ethylene, propylene and butadiene, the building blocks of plastics. The by-products are an aromatics-rich pyrolysis gasoline, pyrolysis fuel oil, and a methane-hydrogen tail gas that normally fuels the furnaces.',x:['Residence time 0.1–0.5 seconds with steam dilution, then rapid quench and cryogenic separation.','Liquid feeds give less ethylene but more propylene, butadiene and BTX than ethane.','Liquid-feed crackers can co-feed plastic pyrolysis oil.'],d:'The biggest CO₂ source in any chemicals design. Electric furnaces (BASF/SABIC/Linde demo<sup><a href="#r9">9</a></sup>), hydrogen firing, and reforming the tail gas with CCS<sup><a href="#r8">8</a></sup> are the main options.'},
+ aro:{t:'Aromatics complex',p:'Benzene, toluene and xylenes are extracted from reformate and pyrolysis gasoline. Toluene and mixed xylenes are converted toward para-xylene, the feedstock for PET bottles and polyester.',x:['Sulfolane solvent extraction, transalkylation, xylene isomerization and adsorptive para-xylene separation.','Large distillation trains with heavy reboiler duty.'],d:'Heat pumps and electrified reboilers fit well because temperatures are moderate.'},
+ smr:{t:'Hydrogen plant (SMR)',p:'Steam methane reforming makes hydrogen from natural gas for the hydrotreaters and hydrocrackers. Any hydrogen the reformer doesn\'t supply comes from here.',x:['CH₄ + H₂O → CO + 3H₂, then the water-gas shift: CO + H₂O → CO₂ + H₂.','About 9 kg CO₂ per kg of hydrogen, including fuel.','The process CO₂ comes out nearly pure, so it\'s the cheapest capture point in a refinery.'],d:'Capturing that process CO₂ (blue hydrogen) qualifies for 45Q. An autothermal reformer (ATR) with CCS or electrolysis goes further.'},
+ blend:{t:'Blending & product tanks',p:'Streams are blended to spec in product tanks: gasoline to octane and vapor pressure, diesel to sulfur and cetane. Chemicals go to derivative plants instead of the fuel pool.',x:['Online analyzers and blend optimization meet specs at least cost.','In the U.S., ethanol is added at terminals (E10), which isn\'t shown here.','Fuel gas never leaves the site. It\'s burned in the furnaces.'],d:'Fuels in the tanks carry most of the barrel\'s lifetime CO₂. See "If fuels are burned" above.'},
+ exp:{t:'Export dock & pipelines',p:'Products leave by pipeline, ship, rail and truck. Olefins and aromatics usually move by pipeline to polyethylene, polypropylene and PET plants next door, or are converted into pellets for export.',x:['Product pipelines carry gasoline, diesel and jet to inland markets.','Coastal refineries export surplus products. Gulf Coast plants serve Latin America and, increasingly, Europe for jet and diesel.'],d:'Plastics store carbon until end of life. Combustion fuels release it within months.'}
+};
+// ---------- cutaways and sample bottles ----------
+const OC={gas:'#bcd6e8',h2:'#9fd0ff',h2s:'#e7d24a',lnaph:'#f7f4e6',hnaph:'#efe2b0',kero:'#f1e6bd',dsl:'#e2bf5c',atres:'#140c06',lvgo:'#b07a2a',hvgo:'#4a2a0c',vres:'#060403',sweet:'#fbfaf3',ref:'#fbf6e2',jet:'#faf7ec',ulsd:'#efd88a',cnaph:'#e3cf8e',cgo:'#a86e22',fccg:'#efc25a',lco:'#6b3d10',slurry:'#0b0806',cmix:'#2a1a0e',condf:'#c99a3c',uco:'#f0e4b8',alk:'#fcfcf7',ckf:'#f0e4b8',brine:'#8c8164',cat:'#d8cfbd',gasoline:'#f2d47a'};
+const CRC={wti:'#3a2b17',al:'#22170e',maya:'#0d0906'};
+const CRA={wti:'Dark brown with a greenish cast; pours like light motor oil',al:'Black-brown; pours like motor oil',maya:'Jet black; thick, pours like molasses'};
+const SD={crude:{n:'Crude oil',t:'l'},dcrude:{n:'Desalted crude',t:'l',a:'Looks unchanged, but most of the salt is gone'},
+ bsw:{n:'Water & sediment',c:OC.brine,t:'l',a:'Muddy water drawn off the tank bottom'},wash:{n:'Wash water',c:'#e6f2fa',t:'l',a:'Fresh water injected ahead of the vessel'},brine:{n:'Brine',c:OC.brine,t:'l',a:'Salty, oily water to treatment'},
+ gas:{n:'Gas & LPG',c:OC.gas,t:'g',a:'Colorless gases'},lnaph:{n:'Light naphtha',c:OC.lnaph,t:'l',a:'Water-clear, very volatile'},hnaph:{n:'Heavy naphtha',c:OC.hnaph,t:'l',a:'Clear to pale straw; sour smell'},kero:{n:'Kerosene',c:OC.kero,t:'l',a:'Water-white to pale yellow'},dsl:{n:'Diesel cut',c:OC.dsl,t:'l',a:'Straw to amber, oily'},atres:{n:'Atmospheric residue',c:OC.atres,t:'l',a:'Black and thick; near-solid when cold'},
+ lvgo:{n:'Light VGO',c:OC.lvgo,t:'l',a:'Amber-brown, waxy when cool'},hvgo:{n:'Heavy VGO',c:OC.hvgo,t:'l',a:'Dark brown and waxy'},vres:{n:'Vacuum residue',c:OC.vres,t:'s',a:'Black tar, solid at room temperature'},
+ h2:{n:'Hydrogen',c:OC.h2,t:'g',a:'Colorless, odorless gas'},h2s:{n:'H₂S',c:OC.h2s,t:'g',a:'Toxic, rotten-egg smell; becomes sulfur'},sweet:{n:'Sweet naphtha',c:OC.sweet,t:'l',a:'Water-clear; sulfur below 0.5 ppm'},
+ reformate:{n:'Reformate',c:OC.ref,t:'l',a:'Clear, sweet aromatic smell, ~100 octane'},lpg:{n:'LPG',c:OC.gas,t:'g',a:'Propane & butane, liquid under pressure'},jet:{n:'Jet A',c:OC.jet,t:'l',a:'Water-white, clear and bright'},ulsd:{n:'Ultra-low-sulfur diesel',c:OC.ulsd,t:'l',a:'Pale straw, clear and bright'},
+ coke:{n:'Petroleum coke',c:'#1d1d1d',t:'s',a:'Black, glassy lumps'},cnaph:{n:'Coker naphtha',c:OC.cnaph,t:'l',a:'Yellowish; must be hydrotreated'},cgo:{n:'Coker gasoil',c:OC.cgo,t:'l',a:'Amber-brown, high in sulfur'},
+ fccg:{n:'FCC gasoline',c:OC.fccg,t:'l',a:'Yellow-orange, ~92 octane'},lco:{n:'Light cycle oil',c:OC.lco,t:'l',a:'Dark brown, very aromatic'},slurry:{n:'Slurry oil',c:OC.slurry,t:'l',a:'Black; carries catalyst fines'},cat:{n:'FCC catalyst',c:OC.cat,t:'p',a:'Tan powder that flows like a liquid when aerated'},
+ cmix:{n:'Heavy blend',c:OC.cmix,t:'l',a:'Kerosene through residue: dark, thick'},condf:{n:'Conditioned feed',c:OC.condf,t:'l',a:'Amber, far lighter than the feed'},pitch:{n:'Pitch',c:OC.vres,t:'s',a:'Black, solid when cold'},
+ hcn:{n:'Hydrocracked naphtha',c:OC.sweet,t:'l',a:'Water-clear'},uco:{n:'Unconverted oil',c:OC.uco,t:'l',a:'Pale and waxy; prized cracker feed'},
+ c4:{n:'Butylenes + isobutane',c:OC.gas,t:'g',a:'Light gases from the FCC'},acid:{n:'Acid catalyst',c:'#b8893a',t:'l',a:'Sulfuric or HF acid, recycled'},alk:{n:'Alkylate',c:OC.alk,t:'l',a:'Water-clear, ~95 octane, no aromatics'},
+ ckf:{n:'Cracker feed',c:OC.ckf,t:'l',a:'Pale paraffinic liquids and light gases'},eth:{n:'Ethylene',c:'#f6c1d3',t:'g',a:'Colorless gas, moved by pipeline'},prop:{n:'Propylene',c:'#f6c1d3',t:'g',a:'Colorless; liquid under pressure'},pyg:{n:'Pyrolysis gasoline',c:'#d2a038',t:'l',a:'Yellow-brown, rich in benzene'},pfo:{n:'Pyrolysis fuel oil',c:'#0d0906',t:'l',a:'Black, heavy and sooty'},
+ benz:{n:'Benzene',c:'#fdfdfb',t:'l',a:'Water-clear, sweet smell; carcinogen'},pxy:{n:'Para-xylene',c:'#fdfdfb',t:'l',a:'Water-clear; freezes at 13°C'},raff:{n:'Raffinate',c:'#f3ecd0',t:'l',a:'Clear paraffins'},
+ ng:{n:'Natural gas',c:OC.gas,t:'g',a:'Methane for feed and fuel'},steam:{n:'Steam',c:'#eef3f6',t:'g',a:'Process steam'},co2:{n:'CO₂',c:'#c9c3ba',t:'g',a:'Concentrated stream, ready for capture'},
+ gasoline:{n:'Gasoline',c:OC.gasoline,t:'l',a:'Clear to pale amber'},reddsl:{n:'Off-road diesel',c:'#c8361f',t:'l',a:'Dyed red to mark it untaxed'},pellets:{n:'Polyethylene pellets',c:'#f4f4f0',t:'p',a:'White plastic pellets'}};
+const SMP={imp:{i:['crude'],o:[]},tank:{i:['crude'],o:['crude','bsw']},desal:{i:['crude','wash'],o:['dcrude','brine']},cdu:{i:['dcrude'],o:['gas','lnaph','hnaph','kero','dsl','atres']},vdu:{i:['atres'],o:['lvgo','hvgo','vres']},
+ nht:{i:['hnaph','h2'],o:['sweet','h2s']},ref:{i:['sweet'],o:['reformate','h2','lpg']},kht:{i:['kero'],o:['jet']},dht:{i:['dsl','h2'],o:['ulsd','h2s']},coker:{i:['vres'],o:['gas','cnaph','cgo','coke']},cond:{i:['cmix','h2'],o:['condf','pitch','h2s']},
+ fcc:{i:['lvgo','cat'],o:['lpg','fccg','lco','slurry']},hcu:{i:['hvgo','h2'],o:['hcn','jet','ulsd','uco']},alky:{i:['c4','acid'],o:['alk']},crk:{i:['ckf','steam'],o:['eth','prop','pyg','pfo']},aro:{i:['reformate','pyg'],o:['benz','pxy','raff']},
+ smr:{i:['ng','steam'],o:['h2','co2']},blend:{i:['fccg','reformate','alk','ulsd'],o:['gasoline','jet','ulsd','reddsl']},exp:{i:[],o:['gasoline','jet','ulsd','pellets']}};
+const CAP={imp:'A tanker pumps crude ashore. Crude ranges from greenish-brown (light) to jet black (heavy), and every cargo is sampled.',tank:'Water and sediment sink while the crude sits. The floating roof leaves no vapor space for gases to collect.',desal:'Wash water dissolves the salts. A high-voltage field merges water droplets so they sink out as brine.',cdu:'Heated crude flashes into the column. Vapors rise through the trays and cool, so each cut condenses at its own height: light and clear at the top, heavy and black at the bottom.',vdu:'Under vacuum, heavy oil boils roughly 150°C lower, so it separates without cracking into coke.',nht:'Naphtha and hydrogen trickle down through catalyst. Sulfur leaves as H₂S gas, and the naphtha comes out water-clear.',ref:'Naphtha passes through three reactors in turn. The reactions absorb heat, so it is reheated before each one.',kht:'Mercaptans are oxidized, then water, salt and clay polish the kerosene into clear, dry jet fuel.',dht:'Diesel and hydrogen flow down through two catalyst beds. The sulfur comes out as H₂S, and the product is pale and bright.',coker:'Residue cracks as it soaks in one drum, leaving solid coke behind. The full drum is cut out with high-pressure water jets.',cond:'Heavy oil and hydrogen bubble up through a fluidized catalyst bed. The dark feed comes out lighter in color and richer in hydrogen.',fcc:'Powdered catalyst circulates like a fluid. It cracks the feed in the riser, then the coke on it is burned off in the regenerator.',hcu:'At up to 200 bar, hydrogen and catalyst break heavy gasoil into clear naphtha, jet and diesel. Cold hydrogen between beds controls the heat.',alky:'Butylenes and isobutane react in a stirred acid emulsion. The acid settles out and is recycled.',crk:'Feed and steam race through red-hot coils in a fraction of a second, then are quenched instantly to lock in the olefins.',aro:'A solvent pulls the aromatics away from the paraffins, then columns split out benzene, toluene and xylenes.',smr:'Natural gas and steam react in catalyst-filled tubes inside a furnace. The shift reactor and PSA turn the gas into pure hydrogen plus a concentrated CO₂ stream.',blend:'Components are metered into product tanks and checked by online analyzers. LPG and olefins go to pressurized spheres instead.',exp:'Fuels leave by ship or pipeline, with different products sent back to back in batches. Plastics leave as pellets.'};
+let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+const dk=c=>{if(!/^#[0-9a-f]{6}$/i.test(c))return false;const n=parseInt(c.slice(1),16);return((n>>16&255)*.299+(n>>8&255)*.587+(n&255)*.114)<120};
+const T=(x,y,s,a='middle',c='')=>`<text x="${x}" y="${y}" text-anchor="${a}"${c?` class="${c}"`:''}>${s}</text>`;
+const BX=(x,y,w,h,r=8,f='var(--panel)')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" stroke="var(--mut)" stroke-width="1.5"/>`;
+const RC=(x,y,w,h,f,o=1)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" opacity="${o}"/>`;
+const PP=(d,c,w=6)=>`<path d="${d}" fill="none" stroke="var(--mut)" stroke-width="${w+2}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/><path class="vf" d="${d}" stroke="${dk(c)?'#fff':'#000'}" stroke-opacity="${dk(c)?.7:.35}"/>`;
+const FL=(x,y,s=1)=>`<path class="flm" d="M${x} ${y}q${-7*s} ${-10*s} 0 ${-22*s}q${7*s} ${12*s} 0 ${22*s}z" fill="#ff7a1a"/><path class="flm" d="M${x} ${y}q${-3*s} ${-5*s} 0 ${-11*s}q${3*s} ${6*s} 0 ${11*s}z" fill="#ffd34d"/>`;
+const FURN=(x,y,w,h)=>{let d=`M${x+10} ${y+h-28}`;const n=Math.floor((w-20)/12)+1;for(let i=0;i<n;i++){d+=`V${i%2?y+h-28:y+12}`;if(i<n-1)d+='h12'}
+ let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#2b1d16" stroke="var(--mut)" stroke-width="1.5"/><path d="${d}" fill="none" stroke="#ff8a3d" stroke-width="3"/>`;const k=Math.max(2,Math.floor(w/28));for(let j=0;j<k;j++)s+=FL((x+12+j*(w-24)/(k-1)).toFixed(1),y+h-4,.7);return s};
+const COLM=(x,y,w,h,f,n)=>{let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${w/2}" fill="${f}" stroke="var(--mut)" stroke-width="1.5"/>`;for(let i=1;i<=n;i++){const yy=(y+w/2+(h-w)*i/(n+1)).toFixed(1);s+=`<line x1="${x+6}" x2="${x+w-6}" y1="${yy}" y2="${yy}" stroke="rgba(0,0,0,.22)" stroke-width="1.5"/>`}return s};
+const BUB=(x,y,w,h,n,c,dir)=>{let s='';for(let i=0;i<n;i++){const cx=x+rnd()*w,cy=dir<0?y+h-rnd()*h*.3:y+rnd()*h*.3,r=1.8+rnd()*2;s+=`<circle class="bub" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${c}" stroke="rgba(0,0,0,.25)" stroke-width=".6" style="--d:${(dir*h*(.55+rnd()*.4)).toFixed(0)}px;animation-delay:-${(rnd()*2.6).toFixed(2)}s"/>`}return s};
+const DEFS=c=>`<defs><pattern id="pcat" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.7" fill="#9a917f"/></pattern><pattern id="pcoke" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#1b1b1b"/><path d="M2 9l6-6 6 5-5 7z" fill="#363636"/></pattern><pattern id="psalt" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="2" y="2" width="5" height="5" fill="#e8eef2" stroke="#9fb0ba" stroke-width=".8"/></pattern><pattern id="pclay" width="8" height="8" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="2.4" fill="#c9a77a"/></pattern><linearGradient id="gcdu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f1e4"/><stop offset=".3" stop-color="#efe2b0"/><stop offset=".55" stop-color="#e2bf5c"/><stop offset=".78" stop-color="#8a5416"/><stop offset="1" stop-color="${c}"/></linearGradient><linearGradient id="gvdu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c08a38"/><stop offset=".5" stop-color="#4a2a0c"/><stop offset="1" stop-color="#060403"/></linearGradient></defs>`;
+const HYD=o=>{let s=PP('M10 170H70',o.fc)+T(10,160,'Feed','start','sm');
+ if(o.h2)s+=PP('M40 238V174',OC.h2,4)+T(48,242,'H₂','start','sm');
+ s+=FURN(70,118,80,100)+T(110,108,'Heater','middle','sm')+PP('M150 140H186V26H250V36',o.fc)+BX(215,36,70,190,30);
+ for(const[a,b]of o.beds)s+=`<rect x="219" y="${a}" width="62" height="${b-a}" fill="url(#pcat)"/>`;
+ s+=BUB(222,50,56,170,12,o.fc,o.up?-1:1)+T(296,70,o.up?'Fluidized catalyst':'Catalyst beds','start','sm')+T(296,90,o.cond,'start','sm');
+ s+=PP('M250 226V240H346V178',o.pc)+`<clipPath id="cs"><rect x="320" y="132" width="110" height="46" rx="23"/></clipPath><rect x="320" y="132" width="110" height="46" rx="23" fill="var(--panel)" stroke="var(--mut)" stroke-width="1.5"/><g clip-path="url(#cs)">${RC(320,156,110,22,o.pc)}</g>`+PP('M375 132V112',OC.h2,3)+T(375,104,'H₂ recycle','middle','sm');
+ const fx=o.draws?450:470;
+ s+=PP(`M430 158H${fx}`,o.pc)+COLM(fx,52,40,180,o.pc,5)+PP(`M${fx+20} 52V30H550`,o.draws?OC.gas:OC.h2s,4)+T(550,22,o.top||'H₂S to sulfur plant','end','sm');
+ if(o.draws)for(const[l,y,c]of o.draws)s+=PP(`M${fx+40} ${y}H${fx+56}`,c,5)+T(fx+60,y+5,l,'start','sm');
+ else s+=PP(`M${fx+20} 232V244H556`,o.pc);
+ return s};
+const VZ={
+ imp:c=>RC(0,198,560,52,'#3f7fa3',.3)+`<path d="M30 140H330L362 158L340 202H52L30 184Z" fill="#46505a" stroke="var(--mut)"/>`+[0,1,2,3].map(i=>RC(62+i*66,150,56,42,'var(--panel)')+RC(62+i*66,160,56,32,c)).join('')+RC(38,104,34,36,'#e9e4da')+RC(44,94,20,10,'#e9e4da')+PP('M250 150V118H420V96',c)+BX(400,96,130,104,4)+RC(402,116,126,82,c)+T(195,88,'Tanker: about 2 million barrels')+T(465,84,'Shore tank')+T(195,232,'Crude in the cargo tanks'),
+ tank:c=>BX(140,46,280,176,4)+RC(142,74,276,124,c)+RC(142,198,276,22,OC.brine)+RC(142,64,276,10,'#a39d94')+T(280,36,'Floating roof rides on the oil')+T(280,140,'Crude: days to weeks of supply','middle','lt')+T(280,214,'Water & sediment settle','middle','lt')+PP('M20 150H140',c)+T(20,138,'From ship','start','sm')+PP('M420 120H540',c)+T(540,108,'To desalter','end','sm')+PP('M330 222V238H540',OC.brine,4)+T(540,232,'Drained water','end','sm'),
+ desal:c=>BX(20,98,90,46,23)+[0,1,2].map(i=>`<line x1="32" x2="98" y1="${110+i*11}" y2="${110+i*11}" stroke="var(--mut)"/>`).join('')+T(65,166,'Preheat','middle','sm')+PP('M110 121H160',c)+PP('M135 70V117','#cfe6f5',4)+T(135,62,'Wash water','middle','sm')+`<clipPath id="cv"><rect x="160" y="62" width="300" height="140" rx="70"/></clipPath><g clip-path="url(#cv)">${RC(160,62,300,74,c)}${RC(160,136,300,10,'#5a4a36')}${RC(160,146,300,56,OC.brine)}${BUB(200,88,220,70,14,'#9fc4dc',1)}</g><rect x="160" y="62" width="300" height="140" rx="70" fill="none" stroke="var(--mut)" stroke-width="1.5"/>`+[86,102].map(y=>`<line x1="205" x2="415" y1="${y}" y2="${y}" stroke="#f2c94c" stroke-width="2.5" stroke-dasharray="7 5"/>`).join('')+BX(290,26,40,22,3,'#f2c94c')+`<line x1="310" x2="310" y1="48" y2="86" stroke="#f2c94c" stroke-width="2"/>`+T(338,42,'~20,000 V grid','start','sm')+T(310,126,'Crude','middle','lt')+T(310,184,'Salty water','middle','lt')+PP('M460 110H550',c)+T(550,98,'Desalted crude','end','sm')+PP('M380 199V236H550',OC.brine,4)+T(550,228,'Brine','end','sm'),
+ cdu:c=>FURN(20,112,110,118)+T(75,102,'Furnace ~360°C','middle','sm')+PP('M130 205H240',c)+COLM(240,14,70,226,'url(#gcdu)',9)+BUB(252,40,46,170,14,'rgba(255,255,255,.85)',-1)+T(232,34,'cooler','end','sm')+T(232,180,'hotter','end','sm')+[[30,OC.gas,'Gas & LPG'],[68,OC.lnaph,'Light naphtha'],[104,OC.hnaph,'Heavy naphtha'],[140,OC.kero,'Kerosene'],[176,OC.dsl,'Diesel'],[226,OC.atres,'Residue']].map(([y,co,l])=>PP(`M310 ${y}H392`,co,6)+T(400,y+5,l,'start')).join(''),
+ vdu:c=>FURN(20,120,100,110)+T(70,110,'Heater ~400°C','middle','sm')+PP('M120 205H210',OC.atres)+COLM(210,24,100,216,'url(#gvdu)',0)+[62,128].map(y=>`<rect x="220" y="${y}" width="80" height="34" fill="url(#pcat)" opacity=".8"/>`).join('')+BUB(222,60,76,150,10,'rgba(255,220,160,.85)',-1)+PP('M260 24V12H360',OC.gas,4)+`<path d="M360 4l26 8-26 8z" fill="var(--panel)" stroke="var(--mut)"/>`+T(392,17,'To vacuum ejectors','start','sm')+T(200,48,'25–100 mmHg','end','sm')+[[80,OC.lvgo,'Light vacuum gasoil'],[145,OC.hvgo,'Heavy vacuum gasoil'],[228,OC.vres,'Vacuum residue']].map(([y,co,l])=>PP(`M310 ${y}H372`,co,6)+T(380,y+5,l,'start')).join(''),
+ nht:()=>HYD({fc:OC.hnaph,pc:OC.sweet,h2:1,beds:[[70,215]],cond:'300–380°C · 20–40 bar'}),
+ dht:()=>HYD({fc:OC.dsl,pc:OC.ulsd,h2:1,beds:[[66,130],[146,215]],cond:'330–400°C · 35–70 bar'}),
+ cond:()=>HYD({fc:OC.cmix,pc:OC.condf,h2:1,up:1,beds:[[90,200]],cond:'~420°C · 150–200 bar',top:'Light ends',draws:[['To cracker',120,OC.condf],['Pitch',220,OC.vres]]}),
+ hcu:()=>HYD({fc:OC.hvgo,pc:OC.uco,h2:1,beds:[[60,105],[118,163],[176,218]],cond:'380–430°C · 100–200 bar',top:'Light ends',draws:[['Naphtha',80,OC.sweet],['Jet',125,OC.jet],['Diesel',170,OC.ulsd],['UCO',220,OC.uco]]}),
+ ref:()=>{let s=T(280,16,'Catalyst moves slowly down and is regenerated continuously','middle','sm')+PP('M5 200H20',OC.sweet);for(let i=0;i<3;i++){const hx=20+i*176,rx=hx+76;s+=FURN(hx,138,62,92)+PP(`M${hx+31} 138V30H${rx+28}V40`,OC.sweet)+BX(rx,40,56,152,26)+`<rect x="${rx+4}" y="62" width="48" height="112" fill="url(#pcat)"/>`+BUB(rx+8,60,40,120,5,'#8f8778',1)+PP(i<2?`M${rx+28} 192V240H${hx+176+31}V230`:`M${rx+28} 192V240H550`,OC.ref)}return s+T(530,228,'Reformate + H₂','end','sm')},
+ kht:()=>PP('M10 200H50',OC.kero)+T(10,190,'Kerosene','start','sm')+BX(50,50,70,170,30)+`<rect x="54" y="80" width="62" height="110" fill="url(#pcat)"/>`+T(85,246,'Merox reactor','middle','sm')+PP('M85 50V30H200V60',OC.kero)+BX(170,60,60,160,28)+RC(174,150,52,66,'#dfeef7')+T(200,246,'Water wash','middle','sm')+PP('M200 220V230H300V220',OC.jet)+BX(270,50,60,170,28)+`<rect x="274" y="78" width="52" height="120" fill="url(#psalt)"/>`+T(300,246,'Salt drier','middle','sm')+PP('M300 50V30H410V60',OC.jet)+BX(380,60,60,160,28)+`<rect x="384" y="88" width="52" height="110" fill="url(#pclay)"/>`+T(410,246,'Clay filter','middle','sm')+PP('M410 220V230H470V150H550',OC.jet)+T(550,140,'Jet A','end','sm'),
+ coker:()=>FURN(15,122,95,108)+T(62,112,'Heater ~495°C','middle','sm')+PP('M110 212H150V240H235V226',OC.vres)+BX(190,32,90,194,14)+`<rect x="192" y="122" width="86" height="102" fill="url(#pcoke)"/>`+RC(192,96,86,26,'#3a2616')+BUB(196,100,78,22,6,'#7a5638',-1)+BX(320,32,90,194,14)+`<rect x="322" y="34" width="86" height="190" fill="url(#pcoke)"/>`+RC(355,34,20,120,'var(--panel)')+`<line x1="365" x2="365" y1="20" y2="150" stroke="var(--mut)" stroke-width="3"/><path d="M365 150l-18 10M365 150l18 10M365 150l-14 16M365 150l14 16" stroke="#9fd0ff" stroke-width="2"/>`+T(235,246,'Filling','middle','sm')+T(365,246,'Cutting out coke','middle','sm')+PP('M235 32V10H470V40','#d9c48a',5)+COLM(450,40,40,190,'#b8894a',5)+[['Gas',60,OC.gas],['Naphtha',100,OC.cnaph],['Gasoil',150,OC.cgo],['HCGO',205,'#5a3510']].map(([l,y,co])=>PP(`M490 ${y}H506`,co,5)+T(510,y+5,l,'start','sm')).join(''),
+ fcc:()=>BX(40,58,130,122,30)+RC(44,112,122,64,'#ff8a3a',.9)+`<rect x="44" y="112" width="122" height="64" fill="url(#pcat)"/>`+T(105,100,'Regenerator ~700°C','middle','sm')+PP('M105 240V180','#cfe6f5',4)+T(98,244,'Air','end','sm')+PP('M105 58V18H20','#a39d94',6)+T(24,12,'Flue gas: the main CO₂ source','start','sm')+PP('M110 180V214H290V70Q290 52 330 56',OC.cat,8)+PP('M385 180V198H190V150H170',OC.cat,8)+PP('M200 238H290V218',OC.lvgo,5)+T(196,243,'VGO feed','end','sm')+BX(330,24,110,84,30)+T(385,70,'Reactor')+BX(366,108,38,72,10,'#e9e1d0')+T(282,140,'Riser · ~2 s','end','sm')+PP('M385 24V12H458V40',OC.fccg)+COLM(440,40,36,190,'#c99a3c',6)+[['LPG',62,OC.gas],['Gasoline',110,OC.fccg],['LCO',165,OC.lco],['Slurry',220,OC.slurry]].map(([l,y,co])=>PP(`M476 ${y}H490`,co,5)+T(494,y+5,l,'start','sm')).join(''),
+ alky:()=>PP('M10 86H90',OC.gas,4)+T(10,76,'Butylenes','start','sm')+PP('M10 126H90',OC.gas,4)+T(10,116,'Isobutane','start','sm')+BX(90,50,120,112,18)+RC(94,56,112,102,'#e6d6a8')+BUB(98,60,104,90,14,'#b8893a',1)+`<line x1="150" y1="30" x2="150" y2="120" stroke="var(--mut)" stroke-width="3"/><path d="M132 120h36" stroke="var(--mut)" stroke-width="5"/>`+T(150,22,'Stirred at ~10°C','middle','sm')+PP('M210 100H250','#e6d6a8')+`<clipPath id="csl"><rect x="250" y="70" width="140" height="64" rx="32"/></clipPath><g clip-path="url(#csl)">${RC(250,70,140,34,'#f3ecd0')}${RC(250,104,140,30,'#b8893a')}</g><rect x="250" y="70" width="140" height="64" rx="32" fill="none" stroke="var(--mut)" stroke-width="1.5"/>`+T(320,94,'Hydrocarbon','middle','sm')+T(320,125,'Acid','middle','lt')+PP('M320 134V200H150V162','#b8893a',4)+T(235,218,'Acid recycle','middle','sm')+PP('M390 92H440',OC.alk)+COLM(440,30,44,200,OC.alk,6)+T(462,22,'Isobutane recycle','middle','sm')+PP('M462 230V242H550',OC.alk)+T(548,236,'Alkylate','end','sm'),
+ crk:()=>{let d='M40 90';for(let i=0;i<5;i++)d+='V212h18V90h18';let s=BX(20,72,230,158,4,'#2b1d16')+`<path d="${d}" fill="none" stroke="#ff6a2a" stroke-width="5"/>`;for(let i=0;i<7;i++)s+=FL(36+i*32,226,.9);
+  return s+BX(58,24,154,48,4,'#3a2a20')+[38,48,58].map(y=>`<line x1="66" x2="204" y1="${y}" y2="${y}" stroke="#b07a50" stroke-width="2"/>`).join('')+PP('M8 40H58',OC.ckf)+T(8,16,'Feed + steam','start','sm')+T(135,246,'Firebox 800–850°C · 0.1–0.5 s','middle','sm')+PP('M250 150H286','#e9e0c8')+BX(286,128,64,44,6)+T(318,190,'Quench','middle','sm')+PP('M350 150H392','#e9e0c8')+`<circle cx="412" cy="150" r="20" fill="var(--panel)" stroke="var(--mut)" stroke-width="1.5"/><path d="M402 140l20 10-20 10z" fill="var(--mut)"/>`+T(412,190,'Compress','middle','sm')+PP('M432 150H470','#e9e0c8')+BX(470,60,76,150,4,'#d8ebf7')+[90,120,150,180].map(y=>`<line x1="478" x2="538" y1="${y}" y2="${y}" stroke="#8fb7d4" stroke-width="2"/>`).join('')+T(508,228,'Cold box ~−100°C','middle','sm')},
+ aro:()=>PP('M5 190H60',OC.ref)+T(8,180,'Feed','start','sm')+COLM(60,24,50,206,'#e7eef1',0)+BUB(66,40,38,180,12,'#efc25a',-1)+T(85,246,'Solvent extraction','middle','sm')+PP('M85 24V10H170','#f3ecd0',4)+T(176,15,'Raffinate (paraffins)','start','sm')+PP('M110 210H180V222','#fbfaf3')+[['Benzene',160],['Toluene',250],['Xylenes',340]].map(([l,x])=>COLM(x,52,40,170,'#fbfaf3',6)+T(x+20,44,l,'middle','sm')).join('')+PP('M180 222V236H270V222','#fbfaf3',4)+PP('M270 222V236H360V222','#fbfaf3',4)+PP('M360 222V236H476V222','#fbfaf3',4)+BX(430,52,92,170,10)+[1,2,3,4,5,6,7].map(i=>`<line x1="436" x2="516" y1="${52+i*21}" y2="${52+i*21}" stroke="var(--mut)"/>`).join('')+T(476,44,'Para-xylene','middle','sm')+T(476,246,'Adsorption beds','middle','sm'),
+ smr:()=>{let s=BX(20,44,200,180,4,'#2b1d16');for(let i=0;i<5;i++)s+=`<line x1="${48+i*36}" x2="${48+i*36}" y1="58" y2="212" stroke="#ff6a2a" stroke-width="7" stroke-linecap="round"/>`;for(let i=0;i<4;i++)s+=FL(66+i*36,58,-.9);
+  s+=PP('M8 30H120V44',OC.gas,4)+T(8,22,'Natural gas + steam','start','sm')+PP('M200 44V10','#a39d94',8)+T(212,18,'Flue gas CO₂','start','sm')+PP('M220 200H262','#d8e4ec',5)+BX(262,96,54,130,24)+`<rect x="266" y="120" width="46" height="82" fill="url(#pcat)"/>`+T(289,246,'Shift','middle','sm')+PP('M289 96V70H340','#d8e4ec',5)+BX(340,46,86,46,8)+T(383,74,'CO₂ removal','middle','sm')+PP('M383 46V24H470','#a39d94',5)+T(476,28,'Pure CO₂','start','sm')+PP('M426 70H446V110','#d8e4ec',4);
+  for(let i=0;i<4;i++)s+=BX(352+i*28,112,22,100,10)+`<rect x="${355+i*28}" y="126" width="16" height="72" fill="url(#pcat)"/>`;
+  return s+T(404,246,'PSA purifier','middle','sm')+PP('M460 160H550',OC.h2,5)+T(550,150,'99.9% H₂','end','sm')},
+ blend:(c,R)=>{const PC={lpg:OC.gas,gas:REN()?OC.sweet:OC.gasoline,jet:OC.jet,dsl:REN()?OC.sweet:OC.ulsd,ole:'#f6c1d3',btx:'#fdfdfb',fo:'#0d0906',coke:'#1d1d1d'};const ks=Object.keys(PC).filter(k=>R.prod[k]>.05).sort((a,b)=>R.prod[b]-R.prod[a]).slice(0,4);
+  let s=T(280,22,'Blend header with online analyzers','middle','sm')+PP('M10 40H540','#d9c48a',4);
+  ks.forEach((k,i)=>{const x=30+i*130,col=PC[k];s+=PP(`M${x+50} 40V72`,col,4);
+   if(k==='lpg'||k==='ole')s+=`<line x1="${x+20}" x2="${x+14}" y1="190" y2="226" stroke="var(--mut)" stroke-width="3"/><line x1="${x+80}" x2="${x+86}" y1="190" y2="226" stroke="var(--mut)" stroke-width="3"/><circle cx="${x+50}" cy="150" r="56" fill="var(--panel)" stroke="var(--mut)" stroke-width="1.5"/><circle cx="${x+50}" cy="150" r="54" fill="${col}" opacity=".55"/>`;
+   else if(k==='coke')s+=`<path d="M${x} 226L${x+50} 120L${x+100} 226Z" fill="url(#pcoke)" stroke="var(--mut)"/>`;
+   else s+=BX(x,90,100,136,4)+`<path d="M${x} 90L${x+50} 72L${x+100} 90" fill="var(--panel)" stroke="var(--mut)" stroke-width="1.5"/>`+RC(x+2,128,96,96,col);
+   s+=T(x+50,246,`${PL(k).l} ${f1(R.prod[k])}%`,'middle','sm')});return s},
+ exp:()=>{let s=RC(0,196,320,54,'#3f7fa3',.3)+`<path d="M20 150H230L258 166L240 200H40L20 186Z" fill="#46505a" stroke="var(--mut)"/>`+RC(28,118,30,32,'#e9e4da')+RC(270,150,40,50,'#a39d94')+PP('M290 150V96H200V146',OC.gasoline,5)+T(140,232,'Loading a product tanker');
+  [OC.gasoline,OC.jet,OC.ulsd,OC.gasoline].forEach((col,i)=>s+=`<rect x="${330+i*55}" y="112" width="55" height="16" fill="${col}" stroke="var(--mut)"/>`);
+  s+=T(440,98,'Pipeline: products in batches','middle','sm')+`<line x1="340" x2="540" y1="226" y2="226" stroke="var(--mut)" stroke-width="3"/>`+BX(360,152,170,50,10)+`<path d="M380 202l20 14 20-14M450 202l20 14 20-14" fill="var(--panel)" stroke="var(--mut)"/>`;
+  for(let i=0;i<30;i++)s+=`<circle cx="${(370+rnd()*150).toFixed(1)}" cy="${(160+rnd()*12).toFixed(1)}" r="2.4" fill="#f4f4f0" stroke="var(--mut)" stroke-width=".5"/>`;
+  return s+[372,402,488,518].map(x=>`<circle cx="${x}" cy="218" r="7" fill="var(--mut)"/>`).join('')+T(445,246,'Plastic pellets by rail','middle','sm')}
+};
+const BOT=k=>{const d=SD[k];if(!d)return'';const c=d.c;let g;
+ if(d.t==='g')g=`<rect x="20" y="3" width="8" height="10" rx="2" fill="var(--mut)"/><rect x="12" y="13" width="24" height="70" rx="12" fill="var(--panel)" stroke="var(--mut)" stroke-width="1.5"/><path d="M12 25a12 12 0 0 1 24 0v8H12z" fill="${c}"/>`;
+ else if(d.t==='s'||d.t==='p'){const n=d.t==='p'?26:7;let l='';for(let i=0;i<n;i++){const x=14+rnd()*20,y=52+rnd()*26,r=d.t==='p'?2:3+rnd()*4;l+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${c}" stroke="rgba(0,0,0,.3)" stroke-width=".6"/>`}g=`<rect x="6" y="12" width="36" height="8" rx="2" fill="var(--mut)"/><rect x="8" y="20" width="32" height="64" rx="6" fill="var(--bg)" stroke="var(--mut)" stroke-width="1.5"/>${l}`}
+ else g=`<path d="M18 2h12v14l8 8v54a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6V24l8-8z" fill="var(--bg)" stroke="var(--mut)" stroke-width="1.5"/><path d="M11 38h26v40a5 5 0 0 1-5 5H16a5 5 0 0 1-5-5z" fill="${c}" stroke="rgba(0,0,0,.18)"/><path d="M15 30v44" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>`;
+ return `<figure class="smp"><svg viewBox="0 0 48 86" width="44" height="80" aria-hidden="true">${g}</svg><figcaption><b>${d.n}</b><span>${d.a}</span></figcaption></figure>`};
+// ---------- renewable (HEFA) visuals and text ----------
+Object.assign(SD,{feed:{n:'',c:'#000',t:'l',a:''},clay:{n:'Bleaching clay',c:'#c9a77a',t:'p',a:'Fine tan powder that soaks up impurities'},tfeed:{n:'Pretreated feed',c:'#e5c45a',t:'l',a:'Clear golden oil; metals and phosphorus removed'},gums:{n:'Gums & spent clay',c:'#6b5a3a',t:'s',a:'Brown sludge, sent to disposal or biogas'},hefa:{n:'Raw paraffins',c:'#f7f1d8',t:'l',a:'Clear but waxy; clouds up in the cold'},water:{n:'Process water',c:'#e6f2fa',t:'l',a:'Oxygen from the fats leaves as water'},saf:{n:'SAF (HEFA-SPK)',c:'#faf7ec',t:'l',a:'Water-white; blended up to 50% with jet'},rd:{n:'Renewable diesel',c:'#fbfaf3',t:'l',a:'Water-clear; chemically like fossil diesel'},rn:{n:'Renewable naphtha',c:'#fbfaf3',t:'l',a:'Clear; sold as gasoline or chemical feed'},rp:{n:'Renewable propane',c:OC.gas,t:'g',a:'Made from the glycerol in each fat molecule'},fueloil:{n:'Fuel oil',c:'#0d0906',t:'l',a:'Black and heavy; marine fuel or blendstock'}});
+SD.pellets.a='Made at the polyethylene plant next door';
+const SMPR={imp:{i:['feed'],o:[]},tank:{i:['feed'],o:['feed','bsw']},desal:{i:['feed','clay'],o:['tfeed','gums']},dht:{i:['tfeed','h2'],o:['hefa','rp','water']},hcu:{i:['hefa','h2'],o:['rd','saf','rn']}};
+const PB=k=>({lpg:REN()?'rp':'lpg',gas:REN()?'rn':'gasoline',jet:REN()?'saf':'jet',dsl:REN()?'rd':'ulsd',ole:'eth',btx:'benz',fo:'fueloil',coke:'coke'})[k];
+function smp(id){
+ if(id==='blend'||id==='exp'){const o=PK.filter(k=>k!=='fg'&&R.prod[k]>.05).map(PB);if(id==='exp'&&R.prod.ole>.05)o.push('pellets');return{i:[],o}}
+ return REN()&&SMPR[id]?SMPR[id]:SMP[id];
+}
+const VZR={
+ imp:c=>{let s=`<line x1="10" x2="380" y1="198" y2="198" stroke="var(--mut)" stroke-width="3"/>`;for(let i=0;i<3;i++){const x=16+i*120;s+=`<clipPath id="rc${i}"><rect x="${x}" y="122" width="110" height="56" rx="28"/></clipPath><rect x="${x}" y="122" width="110" height="56" rx="28" fill="var(--panel)" stroke="var(--mut)" stroke-width="1.5"/><g clip-path="url(#rc${i})">${RC(x,142,110,40,c)}</g><rect x="${x}" y="122" width="110" height="56" rx="28" fill="none" stroke="var(--mut)" stroke-width="1.5"/><circle cx="${x+22}" cy="188" r="8" fill="var(--mut)"/><circle cx="${x+88}" cy="188" r="8" fill="var(--mut)"/>`}
+  return s+PP('M71 122V96H420V110',c)+BX(400,110,130,90,4)+RC(402,130,126,68,c)+T(190,70,'Rail tank cars, ~30,000 gallons each')+T(465,84,'Feed tank')+T(190,234,'Fats and oils also arrive by truck and ship')},
+ tank:c=>BX(140,60,280,162,4)+`<path d="M140 60L280 32L420 60" fill="var(--panel)" stroke="var(--mut)" stroke-width="1.5"/>`+RC(142,84,276,118,c)+RC(142,202,276,18,OC.brine)+`<path d="M160 190h20v-12h20v12h20v-12h20v12h20v-12h20v12h20v-12h20v12h20v-12h20v12h20v-12h20v12" fill="none" stroke="#ff8a3d" stroke-width="3"/>`+T(280,22,'Fixed roof, insulated','middle','sm')+T(280,140,'Kept warm so fats stay liquid','middle',dk(c)?'lt':'')+T(280,215,'Water & solids settle','middle','lt')+T(430,186,'Steam coil','start','sm')+PP('M20 150H140',c)+T(20,138,'From rail cars','start','sm')+PP('M420 110H540',c)+T(540,98,'To pretreatment','end','sm'),
+ desal:c=>{let s=PP('M10 150H70',c)+T(10,138,'Raw feed','start','sm')+BX(70,70,90,140,10)+RC(72,100,86,108,c)+PP('M115 32V70','#e6f2fa',4)+T(115,22,'Acid + water','middle','sm')+BUB(80,108,70,90,8,'#e6f2fa',1)+T(115,234,'Degumming','middle','sm')+PP('M160 150H220',c)+BX(220,70,90,140,10)+RC(222,100,86,108,c)+`<rect x="222" y="100" width="86" height="108" fill="url(#pclay)" opacity=".7"/><path d="M245 22h40l-12 26h-16z" fill="#c9a77a" stroke="var(--mut)"/>`+PP('M265 48V70','#c9a77a',4)+T(300,30,'Bleaching clay','start','sm')+T(265,234,'Bleaching','middle','sm')+PP('M310 150H350',c);
+  for(let i=0;i<8;i++)s+=`<rect x="${352+i*12}" y="100" width="9" height="100" fill="var(--panel)" stroke="var(--mut)"/>`;
+  return s+RC(354,206,92,8,'#6b5a3a')+T(400,90,'Spent clay & gums out','middle','sm')+T(400,234,'Filter press','middle','sm')+PP('M448 150H550','#e5c45a')+T(550,138,'Clean feed','end','sm')},
+ dht:()=>HYD({fc:'#e5c45a',pc:'#f7f1d8',h2:1,beds:[[60,125],[140,215]],cond:'~300–350°C · high H₂ pressure',top:'Propane, CO₂ & water off'}),
+ hcu:()=>HYD({fc:'#f7f1d8',pc:'#fbfaf3',h2:1,beds:[[70,215]],cond:'Platinum catalyst · mild conditions',top:'Light ends',draws:[['Naphtha',85,'#fbfaf3'],['SAF',140,'#faf7ec'],['RD',200,'#fbfaf3']]})
+};
+const CAPR={imp:'Fats and oils arrive by rail car, truck and ship. Used cooking oil is brown and cloudy, tallow is solid until warmed, and soybean oil is clear gold.',tank:'Feed tanks are heated so fats stay pourable. Water and solids settle out at the bottom.',desal:'Acid and water pull out gums and phosphorus. Bleaching clay then soaks up metals and is filtered off with the impurities.',dht:'Hydrogen strips the oxygen from the fats, leaving clear but waxy straight-chain paraffins plus water, CO₂ and propane.',hcu:'A platinum catalyst adds branches to the paraffins so the fuel stays liquid in the cold. Running it harder shifts output from diesel toward SAF.'};
+const INFOR={
+ imp:{t:'Feedstock receipt',p:'Fats and oils arrive by rail, truck and ship instead of by crude tanker. Used cooking oil comes from restaurants through collectors, tallow from rendering plants, and soybean oil from crushing plants.',x:['Feeds are bought on their carbon intensity score as well as price: lower-CI feeds earn more under low-carbon fuel standards.','Waste feeds like used cooking oil are limited in supply, which pushes plants toward crop oils.'],d:'The feedstock sets most of the fuel\'s lifecycle emissions. Soybean oil carries farming and land-use change emissions; waste oils carry collection and rendering.'},
+ tank:{t:'Feedstock tanks',p:'Fats are stored in heated, insulated tanks so they stay liquid. Tallow and some greases are solid at room temperature.',x:['Steam coils or heated circulation keep fats above their melting point.','Different feeds are blended to manage contaminants and cloud point.'],d:'Tank heating is a small steam load.'},
+ desal:{t:'Pretreatment unit',p:'Raw fats and oils carry phosphorus, metals, chlorides and gums that would poison the hydrotreating catalyst. Pretreatment washes them out with acid and water, then filters the oil through bleaching clay.',x:['Degumming with phosphoric or citric acid, then bleaching with clay and filtration.','Removes phosphorus, metals (sodium, potassium, calcium, iron) and dissolved polyethylene.','Rodeo built a 40,000 b/d pretreatment unit so it could run harder-to-process, lower-CI feeds.'],d:'Low direct emissions. Better pretreatment is what lets a plant switch to lower-carbon waste feeds.'},
+ dht:{t:'HEFA reactor (converted diesel hydrotreater)',p:'Hydrogen strips the oxygen out of the fat molecules (triglycerides), leaving straight-chain paraffins. Diesel hydrotreaters can be converted because the conditions are similar, but this reaction uses far more hydrogen and gives off much more heat.',x:['Oxygen leaves as water (hydrodeoxygenation) or as CO and CO₂ (decarboxylation).','The glycerol backbone of each fat molecule becomes propane.',`Uses about 2.5–3.8% hydrogen by weight of feed${RF(10)}, several times what a diesel hydrotreater uses.`],d:`Hydrogen makes up about 73% of the emissions from hydroprocessing fats, per Argonne.${RF(11)} Low-carbon hydrogen is the main lever.`},
+ hcu:{t:'Isomerization (converted hydrocracker)',p:'Straight-chain paraffins turn waxy and cloudy in the cold. Isomerization adds branches to them so the diesel flows in winter and the jet fraction meets freeze-point specs. Running it harder makes more SAF.',x:[`Diesel mode gives 85–95% diesel. Jet mode gives 50–70% SAF, with more naphtha.${RF(10)}`,`Neste reported 74 wt% SAF in one campaign using newer catalyst.${RF(15)}`,'This model runs mostly in diesel mode, with about 15% SAF.'],d:'Shifting toward SAF costs some yield to naphtha and gas, and uses a little more hydrogen.'},
+ blend:{t:'Blending & product tanks',p:'Renewable diesel is chemically like fossil diesel and can be sold neat (R100) or blended. HEFA SAF must be blended with fossil jet fuel, up to 50%, before it goes into aircraft.',x:['Renewable diesel needs no blend limit because it meets the fossil diesel spec.','HEFA-SPK is certified under ASTM D7566 and blended before use.'],d:'Renewable naphtha and propane are sold as low-carbon gasoline blendstock, chemical feed, or fuel.'},
+ exp:{t:'Export dock & pipelines',p:'Most U.S. renewable diesel goes to states and provinces with low-carbon fuel standards, mainly on the West Coast. SAF goes to airports and fuel farms for blending.',x:['Products move by pipeline, ship, rail and truck, like fossil fuels.','Credits under California\'s LCFS and the federal 45Z clean fuel credit depend on each batch\'s carbon intensity.'],d:'Lifecycle emissions depend far more on the feedstock than on the refinery.'}
+};
+const info=id=>REN()&&INFOR[id]?INFOR[id]:INFO[id];
+function viz(id){
+ const ren=REN(),c=ren?FD[S.fd].c:CRC[S.cr];SD.crude.c=SD.dcrude.c=CRC[S.cr];SD.crude.a=CRA[S.cr];const f0=FD[S.fd];SD.feed={n:f0.n,c:f0.c,t:f0.t,a:f0.a};sd=7;
+ const s=smp(id),fn=ren&&VZR[id]?VZR[id]:VZ[id],cap=ren&&CAPR[id]?CAPR[id]:CAP[id];
+ const gi=id==='imp'?(ren?'Sample from the delivery':'Sample from the cargo'):'Goes in',go=id==='exp'?'Leaves the site':id==='blend'?'In the product tanks':'Comes out';
+ const shelf=`<p class="lab">What it looks like</p>`+(s.i.length?`<div class="sg"><span class="gl">${gi}</span><div class="smps">${s.i.map(BOT).join('')}</div></div>`:'')+(s.o.length?`<div class="sg"><span class="gl">${go}</span><div class="smps">${s.o.map(BOT).join('')}</div></div>`:'');
+ return `<div class="viz"><div><div class="cut"><svg viewBox="0 0 560 250" role="img" aria-label="Cutaway of the ${info(id).t.toLowerCase()}">${DEFS(c)}${fn(c,R)}</svg></div><p class="cap">${cap}</p></div><div class="shelf">${shelf}</div></div>`;
+}
+
+const CATL={desal:'None. Water and an electric field do the work, often helped by a chemical demulsifier.',cdu:'None. Separation is purely by boiling point.',vdu:'None. Separation is purely by boiling point, under vacuum.',
+ nht:'Cobalt-molybdenum (CoMo) or nickel-molybdenum (NiMo) on alumina pellets, used in sulfided form. CoMo is mainly for removing sulfur.',
+ kht:'Cobalt phthalocyanine (Merox), in caustic or on a charcoal bed. It oxidizes mercaptans into disulfides. Units that hydrotreat kerosene use CoMo on alumina.',
+ dht:'CoMo or NiMo on alumina, sulfided. NiMo is preferred for cracked stocks because it removes more nitrogen and saturates aromatics.',
+ ref:'Platinum on chlorided alumina, with rhenium (fixed-bed units) or tin (continuous-regeneration units). The platinum strips hydrogen off the molecules, and the acidic alumina rearranges them.',
+ coker:'None. Cracking is thermal, driven by heat and soak time in the drums.',
+ cond:'NiMo on alumina in an ebullated bed, where the oil keeps the catalyst moving. Slurry units use a finely dispersed molybdenum sulfide instead.',
+ fcc:'Zeolite Y stabilized with rare earths (mostly lanthanum) in a clay-alumina matrix, as a fine powder (~70 microns). A ZSM-5 additive boosts propylene. Fresh catalyst is added daily as old catalyst wears out or is poisoned by metals.',
+ hcu:'NiMo or nickel-tungsten (NiW) to add hydrogen, on an acidic support that breaks molecules apart. Amorphous silica-alumina favors jet and diesel; zeolite Y favors naphtha. A NiMo bed upstream removes nitrogen, which would poison the acid sites.',
+ alky:'A liquid acid: sulfuric acid or hydrofluoric acid (HF). Newer units use an ionic liquid, which avoids the toxicity risk of HF.',
+ crk:'None. Cracking is thermal. Sulfur compounds such as DMDS are dosed into the feed to slow coke buildup on the coils.',
+ aro:'Zeolites (mordenite or ZSM-5 types, some with platinum) for toluene conversion and xylene isomerization. The extraction solvent (sulfolane) and the para-xylene adsorbent (a barium-exchanged zeolite) separate products and are not catalysts.',
+ smr:'A CoMo bed and zinc oxide guard bed first strip sulfur from the gas. Nickel on alumina in the reformer tubes makes the hydrogen, then iron-chromium and copper-zinc catalysts run the water-gas shift.'};
+const CATLR={desal:'None. Acids and bleaching clay are treating agents and adsorbents, not catalysts.',dht:'Sulfided NiMo or CoMo on alumina, as in a diesel hydrotreater. Fats contain almost no sulfur, so a sulfiding agent such as DMDS is added to keep the catalyst active.',hcu:'Platinum or palladium on a shape-selective zeolite, which adds branches to the paraffins without cracking them apart.'};
+const catl=id=>REN()&&CATLR[id]?CATLR[id]:CATL[id];
+const STEP=['imp','tank','desal','cdu','vdu','nht','kht','dht','ref','cond','coker','fcc','hcu','alky','crk','aro','smr','blend','exp'];
+let R=null;
+function steps(){const base=REN()?['imp','tank','desal','blend','exp']:['imp','tank','desal','cdu','blend','exp'];return STEP.filter(id=>base.includes(id)||(id==='smr'?R.h2>.02:(R.feed[id]||0)>0))}
+
+function card(){
+ const st=steps();if(!st.includes(S.sel))S.sel=REN()?'desal':'cdu';
+ const i=st.indexOf(S.sel),id=S.sel,I=info(id),ren=REN();
+ $('#chips').innerHTML=st.map((s,j)=>`<button class="chip" role="listitem" data-id="${s}" aria-current="${s===id}"><b>${j+1}</b>${info(s).t.replace(/ \(.*\)/,'')}</button>`).join('');
+ let io='';
+ if(id==='blend'){io='<h4>Into the product tanks</h4><div class="io">'+PK.filter(k=>k!=='fg'&&R.prod[k]>.05).map(k=>`<span>${PL(k).L}</span><span>${gal(R.prod[k])} gal</span>`).join('')+`<span>Fuel gas, burned on site</span><span>${gal(R.prod.fg)} gal-eq</span></div>`}
+ else if(id==='exp'){const ex=PK.filter(k=>k!=='fg'&&R.prod[k]>.05);const t=ex.reduce((s,k)=>s+R.prod[k],0);io=`<h4>Leaving the site</h4><div class="io"><span>Fuels</span><span>${gal(R.prod.gas+R.prod.jet+R.prod.dsl+R.prod.lpg)} gal</span>${R.prod.ole+R.prod.btx>.05?`<span>Chemicals</span><span>${gal(R.prod.ole+R.prod.btx)} gal-eq</span>`:''}${R.prod.fo+R.prod.coke>.05?`<span>Fuel oil & coke</span><span>${gal(R.prod.fo+R.prod.coke)} gal-eq</span>`:''}<span><b>Total shipped</b></span><span><b>${gal(t)} gal</b></span></div>`}
+ else if(id==='smr'){io=`<h4>Hydrogen balance</h4><div class="io"><span>Net hydrogen imported</span><span>${R.h2.toFixed(1)} kg/bbl</span><span>Natural gas feed + fuel</span><span>~${(R.h2*3.5).toFixed(1)} kg/bbl</span></div>`}
+ else{const fin=id==='imp'?100:(R.feed[id]||0);const outs=R.links.filter(l=>l.f===id);const g={};for(const l of outs)g[l.t]=(g[l.t]||0)+l.v;
+  io=`<h4>This barrel, here</h4><div class="io"><span>Feed in</span><span>${gal(fin)} gal (${f1(fin)}%)</span>`+Object.entries(g).map(([t,v])=>`<span>→ ${NM(t)}</span><span>${gal(v)} gal</span>`).join('')+'</div>'}
+ const er=E(R,S.L).rows.find(r=>r.k===id);
+ const per=ren?'per barrel of feed':'per barrel of crude';
+ const ec=er?`<b>${f1(er.v)} kg CO₂</b> ${per}${er.b>er.v+.05?` (from ${f1(er.b)} before levers)`:er.v>er.b+.05?` (up from ${f1(er.b)}: electric heat on a ${S.grid.toFixed(2)} kg/kWh grid)`:''}. `:'';
+ const src=ren?FD[S.fd].n:CR[S.cr].n,ct=catl(id);
+ $('#card').innerHTML=viz(id)+`<div><h3>${I.t}</h3><p class="k">Step ${i+1} of ${st.length} · ${src}, ${lc(CF[S.cf].n)}</p><p>${I.p}</p>${ct?`<p class="ct"><b>Catalyst:</b> ${ct}</p>`:''}<details><summary>Technical detail</summary><ul>${I.x.map(s=>`<li>${s}</li>`).join('')}</ul></details></div><div class="live">${io}<div class="dec">${ec}${I.d}</div></div>`;
+ $('#prev').disabled=i===0;$('#next').disabled=i===st.length-1;
+ const cur=$('#chips [aria-current=true]');if(cur)cur.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+
+const LV=[['elec','Electrify furnaces and heaters',`All fired heaters run on electricity. Proven at demonstration scale for steam crackers;${RF(9)} still early for refinery heaters.`],['h2','Low-carbon hydrogen','Blue hydrogen with CCS, or electrolysis, replaces the unabated hydrogen plant.'],['ccs','Capture FCC regenerator CO₂','Post-combustion capture on the coke-burn flue gas.'],['power','Zero-carbon power and steam','Clean electricity for everything, including any electrified furnaces, plus electric boilers for steam.']];
+const EN={imp:'Import, tanks, desalter',cdu:'Crude unit furnace',vdu:'Vacuum unit',nht:'Naphtha hydrotreater',ref:'Reformer heaters',kht:'Jet treater',dht:'Diesel hydrotreater',coker:'Coker heater',fcc:'FCC regenerator',hcu:'Hydrocracker heaters',alky:'Alkylation',crk:'Steam cracker furnaces',aro:'Aromatics complex',cond:'Crude conditioning',smr:'Hydrogen plant',util:'Utilities: steam & power',fgo:'Surplus fuel gas'};
+const en=k=>REN()&&{imp:'Receipt & tanks',desal:'Pretreatment',dht:'HEFA reactor',hcu:'Isomerization'}[k]||EN[k]||k;
+const GP=[['Zero-carbon',0],['U.S. average, 2023',.37],['Coal-heavy',.8]];
+const FO=[['burn','Burn it for steam or flare it'],['h2','Reform it to H₂ with CCS'],['sell','Sell it as fuel']];
+function emis(){
+ $('#levers').innerHTML=LV.map(([k,a,b])=>`<button class="lever" data-l="${k}" aria-pressed="${S.L[k]}"><span>${a}<small>${b}</small></span></button>`).join('');
+ const e=E(R,S.L);
+ const rows=e.rows.filter(r=>Math.max(r.b,r.v)>.1).sort((a,b)=>Math.max(b.b,b.v)-Math.max(a.b,a.v));
+ const mx=Math.max(...rows.map(r=>Math.max(r.b,r.v)));
+ $('#etot').innerHTML=`<b>${f1(e.tot)} kg</b><span>CO₂ per barrel on site${Math.abs(e.tot-e.tot0)>.05?` <s>${f1(e.tot0)} kg</s> before levers`:''}</span>`;
+ $('#erows').innerHTML=rows.map(r=>`<div class="erow"><span>${en(r.k)}</span><span class="tr"><i class="g" style="width:${(r.b/mx*100).toFixed(1)}%"></i><i class="v" style="width:${(r.v/mx*100).toFixed(1)}%"></i></span><span class="n">${f1(r.v)}</span></div>`).join('');
+ const gi=$('#grid');if(document.activeElement!==gi)gi.value=S.grid;
+ $('#gridv').textContent=S.grid.toFixed(2)+' kg CO₂/kWh';
+ $('#gridp').innerHTML=GP.map(([l,v])=>`<button data-gp="${v}" aria-pressed="${Math.abs(S.grid-v)<.005}">${l}</button>`).join('');
+ $('#fgoSeg').innerHTML=FO.map(([k,l])=>`<button data-fgo="${k}" aria-pressed="${S.fgo===k}"${S.L.elec?'':' disabled'}>${l}</button>`).join('');
+ $('#fgoh').textContent=S.L.elec?`Electric furnaces no longer burn the plant's fuel gas (${gal(R.prod.fg)} gal-eq per barrel here). Where does it go?`:'Switch on electrification to choose where the fuel gas goes.';
+ const be=1/KWH,g=e.g;let n;
+ if(S.L.elec){n=`Each kg of CO₂ from a gas-fired heater is replaced by about ${KWH} kWh of electricity, so electric heat only cuts emissions below about ${be.toFixed(2)} kg CO₂/kWh. On this grid (${g.toFixed(2)}) it ${g<be?'cuts':'raises'} them. `+(S.fgo==='burn'?'The surplus fuel gas is still burned on site, which cancels much of the saving.':S.fgo==='h2'?'Reforming the surplus fuel gas to hydrogen with CCS keeps its carbon out of the air and cuts hydrogen imports.':'Selling the surplus fuel gas moves its CO₂ off site into end use. It doesn\'t eliminate it.')}
+ else n=REN()?'Almost all on-site CO₂ comes from making hydrogen. The bigger lever is the feedstock, as the lifecycle bar above shows.':S.cf==='tc2c'||S.cf==='integ'?'The steam cracker dominates. Chemicals designs emit more on site but release far less carbon at end use.':S.cf==='maxjet'?'More hydrocracking means more hydrogen, so the hydrogen plant grows. Low-carbon hydrogen matters most here.':'The FCC regenerator and the furnaces dominate on-site CO₂. Burning the fuels releases roughly ten times more than the refinery itself.';
+ $('#enote').textContent=n;
+}
+
+function seg(){
+ const ren=REN();
+ $('#lc').textContent=ren?'Feedstock':'Crude oil';
+ $('#crudeSeg').innerHTML=ren?Object.entries(FD).map(([k,c])=>`<button data-fd="${k}" aria-pressed="${k===S.fd}">${c.n}<small>${c.s}</small></button>`).join(''):Object.entries(CR).map(([k,c])=>{const dis=k==='maya'&&S.cf==='tc2c';return `<button data-cr="${k}" aria-pressed="${k===S.cr}"${dis?' disabled':''}>${c.n}<small>${dis?'Not a TC2C feed':c.s}</small></button>`}).join('');
+ $('#cfgSeg').innerHTML=Object.entries(CF).map(([k,c])=>{const dis=k==='tc2c'&&S.cr==='maya'&&!ren;return `<button data-cf="${k}" aria-pressed="${k===S.cf}"${dis?' disabled':''}>${c.n}<small>${dis?'Not for heavy crude':c.s}</small></button>`}).join('');
+ $('#cfgDesc').innerHTML=CF[S.cf].d;
+ $('#emBtn').setAttribute('aria-pressed',S.em);
+}
+function render(){R=run(S.cr,S.cf);seg();draw(R);ledger(R);compare();card();emis();try{localStorage.setItem('barrel',JSON.stringify({cr:S.cr,cf:S.cf,fd:S.fd,grid:S.grid,fgo:S.fgo}))}catch(e){}}
+function pick(id){if(!id)return;S.sel=id;draw(R);card()}
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button,[data-id],tr.r');if(!b||b.disabled)return;
+ if(b.dataset.cr){S.cr=b.dataset.cr;render()}
+ else if(b.dataset.fd){S.fd=b.dataset.fd;render()}
+ else if(b.dataset.cf){if(b.dataset.cf==='tc2c'&&S.cr==='maya')return;S.cf=b.dataset.cf;render()}
+ else if(b.dataset.l){S.L[b.dataset.l]=!S.L[b.dataset.l];render()}
+ else if(b.dataset.gp!==undefined){S.grid=+b.dataset.gp;render()}
+ else if(b.dataset.fgo){S.fgo=b.dataset.fgo;render()}
+ else if(b.id==='emBtn'){S.em=!S.em;render()}
+ else if(b.id==='prev'||b.id==='next'){const st=steps(),i=st.indexOf(S.sel);pick(st[Math.max(0,Math.min(st.length-1,i+(b.id==='next'?1:-1)))])}
+ else if(b.dataset.id){const id=b.dataset.id;const g=b.closest('#pfd');pick(id);if(g&&window.innerWidth<820)$('#card').scrollIntoView({behavior:'smooth',block:'start'})}
+});
+$('#grid').addEventListener('input',e=>{S.grid=Math.min(.9,Math.max(0,+e.target.value||0));render()});
+document.addEventListener('keydown',e=>{
+ const t=e.target;
+ if((e.key==='Enter'||e.key===' ')&&t.matches&&t.matches('#pfd [data-id],tr.r')){e.preventDefault();t.click();return}
+ if(t.matches&&t.matches('input,textarea'))return;
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){if(t.closest&&t.closest('.seg,.seg2'))return;const st=steps(),i=st.indexOf(S.sel);const n=st[i+(e.key==='ArrowRight'?1:-1)];if(n){pick(n)}}
+});
+legend();render();
+}
+</script>
+</body>
+</html>
