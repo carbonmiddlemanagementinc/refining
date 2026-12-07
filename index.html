@@ -656,7 +656,7 @@ function card(){
  const src=ren?FD[S.fd].n:CR[S.cr].n,ct=catl(id);
  $('#card').innerHTML=viz(id)+`<div><h3>${I.t}</h3><p class="k">Step ${i+1} of ${st.length} · ${src}, ${lc(CF[S.cf].n)}</p><p>${I.p}</p>${ct?`<p class="ct"><b>Catalyst:</b> ${ct}</p>`:''}<details><summary>Technical detail</summary><ul>${I.x.map(s=>`<li>${s}</li>`).join('')}</ul></details></div><div class="live">${io}<div class="dec">${ec}${I.d}</div></div>`;
  $('#prev').disabled=i===0;$('#next').disabled=i===st.length-1;
- const cur=$('#chips [aria-current=true]');if(cur)cur.scrollIntoView({block:'nearest',inline:'nearest'});
+ const cur=$('#chips [aria-current=true]'),ch=$('#chips');if(cur){const a=cur.getBoundingClientRect(),c=ch.getBoundingClientRect();if(a.left<c.left||a.right>c.right)ch.scrollLeft+=a.left-c.left-16}
 }
 
 const LV=[['elec','Electrify furnaces and heaters',`All fired heaters run on electricity. Proven at demonstration scale for steam crackers;${RF(9)} still early for refinery heaters.`],['h2','Low-carbon hydrogen','Blue hydrogen with CCS, or electrolysis, replaces the unabated hydrogen plant.'],['ccs','Capture FCC regenerator CO₂','Post-combustion capture on the coke-burn flue gas.'],['power','Zero-carbon power and steam','Clean electricity for everything, including any electrified furnaces, plus electric boilers for steam.']];
@@ -691,21 +691,28 @@ function seg(){
  $('#emBtn').setAttribute('aria-pressed',S.em);
 }
 function render(){R=run(S.cr,S.cf);seg();draw(R);ledger(R);compare();card();emis();try{localStorage.setItem('barrel',JSON.stringify({cr:S.cr,cf:S.cf,fd:S.fd,grid:S.grid,fgo:S.fgo}))}catch(e){}}
+function stay(el,fn){
+ const sec=el&&el.closest?el.closest('section'):null,t0=sec?sec.getBoundingClientRect().top:0,had=document.activeElement===el;
+ const key=el&&el.dataset?['l','gp','fgo','cf','cr','fd'].find(k=>el.dataset[k]!==undefined):null,kv=key?el.dataset[key]:null;
+ fn();
+ if(sec){const d=sec.getBoundingClientRect().top-t0;if(Math.abs(d)>.5)window.scrollBy(0,d)}
+ if(had&&key){const n=sec?sec.querySelector(`[data-${key}="${kv}"]`):document.querySelector(`[data-${key}="${kv}"]`);if(n)n.focus({preventScroll:true})}
+}
 function pick(id){if(!id)return;S.sel=id;draw(R);card()}
 
 document.addEventListener('click',e=>{
  const b=e.target.closest('button,[data-id],tr.r');if(!b||b.disabled)return;
- if(b.dataset.cr){S.cr=b.dataset.cr;render()}
- else if(b.dataset.fd){S.fd=b.dataset.fd;render()}
- else if(b.dataset.cf){if(b.dataset.cf==='tc2c'&&S.cr==='maya')return;S.cf=b.dataset.cf;render()}
- else if(b.dataset.l){S.L[b.dataset.l]=!S.L[b.dataset.l];render()}
- else if(b.dataset.gp!==undefined){S.grid=+b.dataset.gp;render()}
- else if(b.dataset.fgo){S.fgo=b.dataset.fgo;render()}
- else if(b.id==='emBtn'){S.em=!S.em;render()}
- else if(b.id==='prev'||b.id==='next'){const st=steps(),i=st.indexOf(S.sel);pick(st[Math.max(0,Math.min(st.length-1,i+(b.id==='next'?1:-1)))])}
- else if(b.dataset.id){const id=b.dataset.id;const g=b.closest('#pfd');pick(id);if(g){const rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;$('#stepsSec').scrollIntoView({behavior:rm?'auto':'smooth',block:'start'})}}
+ if(b.dataset.cr){S.cr=b.dataset.cr;stay(b,render)}
+ else if(b.dataset.fd){S.fd=b.dataset.fd;stay(b,render)}
+ else if(b.dataset.cf){if(b.dataset.cf==='tc2c'&&S.cr==='maya')return;S.cf=b.dataset.cf;stay(b,render)}
+ else if(b.dataset.l){S.L[b.dataset.l]=!S.L[b.dataset.l];stay(b,render)}
+ else if(b.dataset.gp!==undefined){S.grid=+b.dataset.gp;stay(b,render)}
+ else if(b.dataset.fgo){S.fgo=b.dataset.fgo;stay(b,render)}
+ else if(b.id==='emBtn'){S.em=!S.em;stay(b,render)}
+ else if(b.id==='prev'||b.id==='next'){const st=steps(),i=st.indexOf(S.sel);stay(b,()=>pick(st[Math.max(0,Math.min(st.length-1,i+(b.id==='next'?1:-1)))]))}
+ else if(b.dataset.id){const id=b.dataset.id;const g=b.closest('#pfd');if(g)pick(id);else stay(b,()=>pick(id));if(g){const rm=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;$('#stepsSec').scrollIntoView({behavior:rm?'auto':'smooth',block:'start'})}}
 });
-$('#grid').addEventListener('input',e=>{S.grid=Math.min(.9,Math.max(0,+e.target.value||0));render()});
+$('#grid').addEventListener('input',e=>{S.grid=Math.min(.9,Math.max(0,+e.target.value||0));stay(e.target,render)});
 document.addEventListener('keydown',e=>{
  const t=e.target;
  if((e.key==='Enter'||e.key===' ')&&t.matches&&t.matches('#pfd [data-id],tr.r')){e.preventDefault();t.click();return}
